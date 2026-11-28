@@ -20,6 +20,12 @@ public interface IBookingService
         CancellationToken cancellationToken = default);
 
     /// <summary>
+    /// Cancellation fees this patient still owes (late cancellations of CASH bookings). It is added to their next
+    /// booking's total. 0 when nothing is owed.
+    /// </summary>
+    Task<decimal> GetOutstandingPenaltyAsync(int patientId, CancellationToken cancellationToken = default);
+
+    /// <summary>
     /// Creates a booking for the given patient against the chosen provider service and time slot.
     /// Validates: provider exists, slot is free, service belongs to provider, date is not in the past.
     /// Returns the new Booking ID on success, or an error message on failure.

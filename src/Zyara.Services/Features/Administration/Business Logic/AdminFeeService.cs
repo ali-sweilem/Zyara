@@ -34,18 +34,12 @@ namespace Zyara.Services.Features.Administration
 
             return new PlatformSettingsDto
             {
-                ServiceFee = settings.ServiceFee,
                 CommissionPercentage = settings.CommissionPercentage
             };
         }
 
         public async Task<ServiceResult> UpdateSettingsAsync(PlatformSettingsDto dto, CancellationToken cancellationToken = default)
         {
-            if (dto.ServiceFee < 0)
-            {
-                return ServiceResult.Fail("Service fee cannot be negative.");
-            }
-
             if (dto.CommissionPercentage < 0 || dto.CommissionPercentage > 100)
             {
                 return ServiceResult.Fail("Commission must be between 0 and 100.");
@@ -57,11 +51,11 @@ namespace Zyara.Services.Features.Administration
 
             if (settings is null)
             {
-                settings = new PlatformSettings();
+                // Id is an IDENTITY column: the entity default (Id = 1) would be sent as an explicit value and rejected.
+                settings = new PlatformSettings { Id = 0 };
                 _db.PlatformSettings.Add(settings);
             }
 
-            settings.ServiceFee = dto.ServiceFee;
             settings.CommissionPercentage = dto.CommissionPercentage;
 
             await _unitOfWork.ExecuteInTransactionAsync(

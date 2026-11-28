@@ -1,0 +1,63 @@
+@addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
+@using Zyara.Domain.Enums
+@using Zyara.Services.Features.Bans
+@model ProviderBanStatusDto
+
+@{
+    Layout = "_Layout";
+    ViewData["Title"] = "Account ban";
+}
+
+<div class="container py-4" dir="ltr" lang="en" style="max-width: 760px;">
+    <p class="text-primary fw-semibold small mb-1">Provider Portal</p>
+    <h1 class="h3 fw-bold mb-3"><i class="bi bi-slash-circle me-2 text-primary"></i>Account ban</h1>
+
+    @if (TempData["Message"] != null) { <div class="alert alert-success border-0 shadow-sm">@TempData["Message"]</div> }
+    @if (TempData["Error"] != null) { <div class="alert alert-danger border-0 shadow-sm">@TempData["Error"]</div> }
+
+    @if (!Model.IsBanned)
+    {
+        <div class="card border-0 shadow-sm rounded-4"><div class="card-body">
+            <i class="bi bi-check-circle text-success me-1"></i>Your account is not banned. Patients can book you.
+        </div></div>
+    }
+    else
+    {
+        <div class="card border-0 shadow-sm rounded-4 mb-3">
+            <div class="card-body">
+                <p class="mb-2">
+                    You cancelled two bookings on the appointment day in the same week, so patients cannot book you until
+                    <strong>@Model.BannedUntil?.ToString("dddd, dd MMM yyyy hh:mm tt")</strong>.
+                    The ban ends by itself then. Your existing bookings continue as normal.
+                </p>
+                <p class="text-muted small mb-0">You can also send the admin an excuse. If it is accepted, the ban is lifted at once.</p>
+            </div>
+        </div>
+
+        @if (Model.LastAppealStatus == AppealStatus.Rejected)
+        {
+            <div class="alert alert-warning border-0 shadow-sm">
+                Your last excuse was rejected.
+                @if (!string.IsNullOrWhiteSpace(Model.LastAdminNote)) { <span>Admin note: @Model.LastAdminNote</span> }
+            </div>
+        }
+
+        @if (Model.HasPendingAppeal)
+        {
+            <div class="alert alert-info border-0 shadow-sm">Your excuse is waiting for the admin.</div>
+        }
+        else
+        {
+            <div class="card border-0 shadow-sm rounded-4">
+                <div class="card-body">
+                    <form asp-area="Provider" asp-controller="Ban" asp-action="Appeal" method="post">
+                        <label for="message" class="form-label fw-semibold small">Your excuse</label>
+                        <textarea id="message" name="message" rows="4" maxlength="1000" required minlength="10"
+                                  class="form-control mb-3" placeholder="Explain why you had to cancel..."></textarea>
+                        <button type="submit" class="btn btn-primary rounded-pill px-4">Send to admin</button>
+                    </form>
+                </div>
+            </div>
+        }
+    }
+</div>

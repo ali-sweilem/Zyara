@@ -11,6 +11,7 @@ using Zyara.Domain.Rules;
 using Zyara.Services.Common;
 using Zyara.Repositories.Data;
 using Zyara.Services.Features.Bookings.Dtos;
+using Zyara.Services.Features.Cancellations;
 using Zyara.Services.Features.Bookings.Interfaces;
 using Zyara.Services.Features.Providers;
 
@@ -67,6 +68,9 @@ public sealed class BookingService : IBookingService
             .ToListAsync(cancellationToken);
     }
 
+    public Task<decimal> GetOutstandingPenaltyAsync(int patientId, CancellationToken cancellationToken = default) =>
+        PatientPenaltyDebt.GetAsync(_db, patientId, cancellationToken);
+
     // ─────────────────────────────────────────────────────────────────
     // CreateBookingAsync
     // ─────────────────────────────────────────────────────────────────
@@ -94,6 +98,18 @@ public sealed class BookingService : IBookingService
         if (!patientExists)
         {
             return ServiceResult<int>.Fail("Patient account not found. Please log in and try again.");
+        }
+
+        // --- 2b. Validate care recipient belongs to this patient ------------------
+        var careRecipientExists = await _db.CareRecipients
+            .AsNoTracking()
+            .AnyAsync(c => c.Id == dto.SelectedCareRecipientId
+                        && c.PatientId == dto.PatientId
+                        && !c.IsArchived, cancellationToken);
+
+        if (!careRecipientExists)
+        {
+            return ServiceResult<int>.Fail("Please choose who this visit is for.");
         }
 
         // --- 3. Load the chosen time slot with a tracking query (we will update it) -
@@ -138,6 +154,41 @@ public sealed class BookingService : IBookingService
             return ServiceResult<int>.Fail("The selected service is not offered by this provider.");
         }
 
+        // --- 6b. Home visits: remember where the provider has to go ----------------
+        string? visitAddress = null;
+        double? visitLatitude = null;
+        double? visitLongitude = null;
+
+        if (providerService.Service!.Type != ServiceType.RemoteConsultation)
+        {
+            if (dto.SelectedAddressId is > 0)
+            {
+                // Only the patient's OWN saved addresses (never trust an id from the form).
+                var saved = await _db.Addresses
+                    .AsNoTracking()
+                    .FirstOrDefaultAsync(a => a.Id == dto.SelectedAddressId.Value && a.PatientId == dto.PatientId, cancellationToken);
+
+                if (saved is null)
+                {
+                    return ServiceResult<int>.Fail("The selected address was not found. Please choose another one.");
+                }
+
+                visitAddress = $"{saved.Label}: {saved.StreetAndBuilding}, {saved.District}, {saved.City}";
+                visitLatitude = saved.Latitude;
+                visitLongitude = saved.Longitude;
+            }
+            else if (!string.IsNullOrWhiteSpace(dto.CustomAddress))
+            {
+                visitAddress = dto.CustomAddress.Trim();
+            }
+            else
+            {
+                return ServiceResult<int>.Fail("Please choose where the visit should take place.");
+            }
+
+            if (visitAddress.Length > 300) visitAddress = visitAddress[..300];
+        }
+
         // --- 7. Load platform settings for commission calculation -----------------
         var settings = await _db.PlatformSettings
             .AsNoTracking()
@@ -148,20 +199,28 @@ public sealed class BookingService : IBookingService
             providerService.Fee,
             settings.CommissionPercentage / 100m);
 
-        var totalPrice = providerService.Fee + settings.ServiceFee;
+        // The patient pays exactly the service price (+ any cancellation fee he still owes).
+        // The platform commission is deducted from the provider's share, never added on top.
+        var penalty = await PatientPenaltyDebt.GetAsync(_db, dto.PatientId, cancellationToken);
+        var totalPrice = providerService.Fee + penalty;
 
         // --- 8. Create the booking and mark the slot as Booked in a single SaveChanges ---
         var booking = new Booking
         {
             PatientId = dto.PatientId,
+            CareRecipientId = dto.SelectedCareRecipientId,
             ProviderId = dto.ProviderId,
             ServiceId = providerService.ServiceId,
             TimeSlotId = slot.Id,
             Status = BookingStatus.PendingProviderApproval,
-            ServiceFee = settings.ServiceFee,
+            ServiceFee = 0m,
+            PenaltyAmount = penalty,
             TotalPrice = totalPrice,
             Commission = commission,
-            OtpCode = string.Empty
+            OtpCode = string.Empty,
+            VisitAddress = visitAddress,
+            VisitLatitude = visitLatitude,
+            VisitLongitude = visitLongitude
         };
 
         slot.Status = TimeSlotStatus.Booked;

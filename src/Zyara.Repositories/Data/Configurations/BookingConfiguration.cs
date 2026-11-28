@@ -29,11 +29,29 @@ namespace Zyara.Repositories.Data.Configurations
                 .IsRequired()
                 .HasPrecision(18, 2);
 
+            builder.Property(b => b.VisitAddress)
+                .IsRequired(false)
+                .HasMaxLength(300);
+
+            builder.Property(b => b.CancelledBy)
+                .IsRequired(false)
+                .HasMaxLength(20)
+                .HasConversion<string>();
+
+            builder.Property(b => b.CancellationFee)
+                .IsRequired()
+                .HasPrecision(18, 2);
+
+            builder.Property(b => b.PenaltyAmount)
+                .IsRequired()
+                .HasPrecision(18, 2);
+
             builder.Property(b => b.OtpCode)
                 .IsRequired(false)
                 .HasMaxLength(10);
 
             builder.Property(b => b.PatientId).IsRequired();
+            builder.Property(b => b.CareRecipientId).IsRequired();
             builder.Property(b => b.ProviderId).IsRequired();
             builder.Property(b => b.ServiceId).IsRequired();
             builder.Property(b => b.TimeSlotId).IsRequired();
@@ -42,6 +60,13 @@ namespace Zyara.Repositories.Data.Configurations
             builder.HasOne(b => b.Patient)
                 .WithMany()
                 .HasForeignKey(b => b.PatientId)
+                .OnDelete(DeleteBehavior.Restrict)
+                .IsRequired();
+
+            // Booking (many) -> CareRecipient (1): required, Restrict
+            builder.HasOne(b => b.CareRecipient)
+                .WithMany()
+                .HasForeignKey(b => b.CareRecipientId)
                 .OnDelete(DeleteBehavior.Restrict)
                 .IsRequired();
 
@@ -66,7 +91,10 @@ namespace Zyara.Repositories.Data.Configurations
                 .OnDelete(DeleteBehavior.Restrict)
                 .IsRequired();
 
-            builder.HasIndex(b => b.TimeSlotId).IsUnique();
+            // A cancelled booking frees its slot, so only NON-cancelled bookings must be unique per slot.
+            builder.HasIndex(b => b.TimeSlotId)
+                .IsUnique()
+                .HasFilter("[Status] <> 'Cancelled'");
 
             // Booking (1) <-> Payment (1): one-to-one, FK on Payment, Cascade
             builder.HasOne(b => b.Payment)
@@ -77,6 +105,7 @@ namespace Zyara.Repositories.Data.Configurations
 
             // Prescription (0..1) <-> Booking (1): one-to-one optional, Restrict, FK on Prescription, unique index
             builder.HasIndex(b => b.PatientId);
+            builder.HasIndex(b => b.CareRecipientId);
             builder.HasIndex(b => b.ProviderId);
             builder.HasIndex(b => b.Status);
         }
