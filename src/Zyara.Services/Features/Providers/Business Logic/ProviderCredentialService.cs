@@ -26,9 +26,17 @@ namespace Zyara.Services.Features.Providers
             _verification = verification;
         }
 
-        // Outside wwwroot => no public URL for these files
+        // Outside wwwroot (App_Data) => no public URL: files can only be read through
+        // ProviderCredentialsController.Download, which checks login + ownership (T6).
         private string UploadFolder =>
-            Path.Combine(_env.WebRootPath, "PrivateUploads", "credentials");
+            Path.Combine(_env.ContentRootPath, "App_Data", "PrivateUploads", "credentials");
+
+        public Task<ProviderCredential?> GetCredentialAsync(int id)
+        {
+            return DB.ProviderCredentials
+                .AsNoTracking()
+                .FirstOrDefaultAsync(c => c.Id == id);
+        }
 
         public async Task<List<ProviderCredentialDto>> GetMyCredentialsAsync(int providerId)
         {
@@ -86,17 +94,13 @@ namespace Zyara.Services.Features.Providers
             return CredentialResultDto.Ok();
         }
 
-        public async Task<CredentialFileDto?> GetFileAsync(int credentialId, int? providerId, bool isAdmin)
+        public async Task<CredentialFileDto?> GetFileAsync(int credentialId)
         {
             var credential = await DB.ProviderCredentials
                 .AsNoTracking()
                 .FirstOrDefaultAsync(c => c.Id == credentialId);
 
             if (credential == null) return null;
-
-            var isOwner = providerId != null && credential.ProviderID == providerId;
-            if (!isOwner && !isAdmin)
-                return new CredentialFileDto { IsAllowed = false };
 
             var fullPath = Path.Combine(UploadFolder, credential.FileUrl);
             if (!File.Exists(fullPath)) return null;

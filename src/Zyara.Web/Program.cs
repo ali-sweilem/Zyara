@@ -1,10 +1,11 @@
 using Zyara.Repositories.Data.Seed;
 using Zyara.Services;
+using Zyara.Web.Infrastructure;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Add services to the container.
-builder.Services.AddControllersWithViews();
+builder.Services.AddControllersWithViews(o => o.Conventions.Add(new AreaAuthorizationConvention()));
 
 // Everything (DbContext, feature services, Identity + its stubs, IPaymentService) is registered here.
 builder.Services.AddZyaraServices(builder.Configuration, builder.Environment);
@@ -32,10 +33,21 @@ app.UseAuthorization();
 
 app.MapStaticAssets();
 
-// Map Area routes (e.g. /Provider/Dashboard/Index)
+// Area home pages (there is no Dashboard controller: Admin -> Users, Provider -> Schedule)
+app.MapControllerRoute(
+    name: "admin-home",
+    pattern: "Admin",
+    defaults: new { area = "Admin", controller = "AdminUsers", action = "Index" });
+
+app.MapControllerRoute(
+    name: "provider-home",
+    pattern: "Provider",
+    defaults: new { area = "Provider", controller = "Dashboard", action = "Index" });
+
+// Map Area routes (e.g. /Provider/Bookings/Index)
 app.MapControllerRoute(
     name: "areas",
-    pattern: "{area:exists}/{controller=Dashboard}/{action=Index}/{id?}");
+    pattern: "{area:exists}/{controller}/{action=Index}/{id?}");
 
 app.MapControllerRoute(
     name: "landing",

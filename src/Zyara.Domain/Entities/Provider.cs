@@ -26,6 +26,14 @@ namespace Zyara.Domain.Entities
         public double AverageRating { get; set; }
         public int RatingCount { get; set; }
         public decimal WalletBalance { get; set; }
+
+        // Ban (two same-day cancellations in one week). Patients cannot book a banned provider; existing bookings continue.
+        /// <summary>UTC. The ban is over once this moment has passed (automatic lift) or when an admin clears it.</summary>
+        public DateTime? BannedUntil { get; set; }
+        /// <summary>UTC. When the last ban started: strikes before it no longer count.</summary>
+        public DateTime? LastBannedAt { get; set; }
+
+        public bool IsBanned(DateTime utcNow) => BannedUntil.HasValue && BannedUntil.Value > utcNow;
         
         // Location for search & distance filtering
         public string BaseCity { get; set; } = string.Empty;

@@ -15,18 +15,21 @@ namespace Zyara.Repositories.Data
         public DbSet<Admin> Admins { get; set; }
         public DbSet<Provider> Providers { get; set; }
         public DbSet<Address> Addresses { get; set; }
+        public DbSet<CareRecipient> CareRecipients { get; set; }
         public DbSet<ProviderCredential> ProviderCredentials { get; set; }
         public DbSet<ProviderService> ProviderServices { get; set; }
         public DbSet<Service> Services { get; set; }
         public DbSet<Booking> Bookings { get; set; }
         public DbSet<Payment> Payments { get; set; }
         public DbSet<TimeSlot> TimeSlots { get; set; }
+        public DbSet<WeeklySlotTemplate> WeeklySlotTemplates { get; set; }
         public DbSet<Review> Reviews { get; set; }
         public DbSet<Prescription> Prescriptions { get; set; }
         public DbSet<PrescriptionItem> PrescriptionItems { get; set; }
         public DbSet<ServiceNote> ServiceNotes { get; set; }
         public DbSet<PlatformSettings> PlatformSettings { get; set; }
         public DbSet<Notification> Notifications { get; set; }
+        public DbSet<BanAppeal> BanAppeals { get; set; }
 
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
