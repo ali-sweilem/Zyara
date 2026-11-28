@@ -29,6 +29,7 @@ namespace Zyara.Repositories.Data
         public DbSet<ServiceNote> ServiceNotes { get; set; }
         public DbSet<PlatformSettings> PlatformSettings { get; set; }
         public DbSet<Notification> Notifications { get; set; }
+        public DbSet<BanAppeal> BanAppeals { get; set; }
 
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)

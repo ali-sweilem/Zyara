@@ -14,6 +14,12 @@ public interface IWalletService
     /// </summary>
     decimal RecordBookingSettlement(Booking booking);
 
+    /// <summary>
+    /// Adds the ledger line of a cancellation fee (+) or fine (-) for a CANCELLED booking. Does not save and does not
+    /// touch the balance: the caller saves and then calls <see cref="ApplyBalanceDeltaAsync"/> in the same transaction.
+    /// </summary>
+    void RecordCancellationAdjustment(int providerId, int bookingId, Zyara.Domain.Enums.WalletTransactionType type, decimal amount, string description);
+
     /// <summary>Atomic, relative balance update in SQL (no lost updates when two bookings finish at once).</summary>
     Task ApplyBalanceDeltaAsync(int providerId, decimal delta, CancellationToken cancellationToken = default);
 

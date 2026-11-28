@@ -42,6 +42,9 @@ public sealed class BookAppointmentDto
     [Range(1, int.MaxValue, ErrorMessage = "Please choose who this visit is for.")]
     public int SelectedCareRecipientId { get; set; }
 
+    /// <summary>Unpaid cancellation fees added to this booking's total. Display only: the server recomputes it.</summary>
+    public decimal OutstandingPenalty { get; set; }
+
     // Payment Selection
     public string PaymentMethod { get; set; } = "Cash"; // "Cash" or "Card"
 

@@ -199,6 +199,47 @@ namespace Zyara.Services.Migrations
                     b.ToTable("Addresses", (string)null);
                 });
 
+            modelBuilder.Entity("Zyara.Domain.Entities.BanAppeal", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("int");
+
+                    SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AdminNote")
+                        .HasMaxLength(500)
+                        .HasColumnType("nvarchar(500)");
+
+                    b.Property<DateTime>("CreatedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("nvarchar(1000)");
+
+                    b.Property<int>("ProviderId")
+                        .HasColumnType("int");
+
+                    b.Property<DateTime?>("ReviewedAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<int?>("ReviewedByAdminId")
+                        .HasColumnType("int");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ProviderId", "Status");
+
+                    b.ToTable("BanAppeals", (string)null);
+                });
+
             modelBuilder.Entity("Zyara.Domain.Entities.Booking", b =>
                 {
                     b.Property<int>("Id")
@@ -206,6 +247,20 @@ namespace Zyara.Services.Migrations
                         .HasColumnType("int");
 
                     SqlServerPropertyBuilderExtensions.UseIdentityColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("CancellationFee")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
+
+                    b.Property<DateTime?>("CancelledAt")
+                        .HasColumnType("datetime2");
+
+                    b.Property<string>("CancelledBy")
+                        .HasMaxLength(20)
+                        .HasColumnType("nvarchar(20)");
+
+                    b.Property<bool>("CancelledOnAppointmentDay")
+                        .HasColumnType("bit");
 
                     b.Property<int>("CareRecipientId")
                         .HasColumnType("int");
@@ -220,6 +275,10 @@ namespace Zyara.Services.Migrations
 
                     b.Property<int>("PatientId")
                         .HasColumnType("int");
+
+                    b.Property<decimal>("PenaltyAmount")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("decimal(18,2)");
 
                     b.Property<int>("ProviderId")
                         .HasColumnType("int");
@@ -243,6 +302,16 @@ namespace Zyara.Services.Migrations
                         .HasPrecision(18, 2)
                         .HasColumnType("decimal(18,2)");
 
+                    b.Property<string>("VisitAddress")
+                        .HasMaxLength(300)
+                        .HasColumnType("nvarchar(300)");
+
+                    b.Property<double?>("VisitLatitude")
+                        .HasColumnType("float");
+
+                    b.Property<double?>("VisitLongitude")
+                        .HasColumnType("float");
+
                     b.HasKey("Id");
 
                     b.HasIndex("CareRecipientId");
@@ -256,7 +325,8 @@ namespace Zyara.Services.Migrations
                     b.HasIndex("Status");
 
                     b.HasIndex("TimeSlotId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("[Status] <> 'Cancelled'");
 
                     b.ToTable("Bookings", (string)null);
                 });
@@ -909,6 +979,9 @@ namespace Zyara.Services.Migrations
                     b.Property<double>("AverageRating")
                         .HasColumnType("float");
 
+                    b.Property<DateTime?>("BannedUntil")
+                        .HasColumnType("datetime2");
+
                     b.Property<string>("BaseCity")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -926,6 +999,9 @@ namespace Zyara.Services.Migrations
 
                     b.Property<int>("ExperienceYears")
                         .HasColumnType("int");
+
+                    b.Property<DateTime?>("LastBannedAt")
+                        .HasColumnType("datetime2");
 
                     b.Property<int>("RatingCount")
                         .HasColumnType("int");
@@ -1040,6 +1116,17 @@ namespace Zyara.Services.Migrations
                         .IsRequired();
 
                     b.Navigation("Patient");
+                });
+
+            modelBuilder.Entity("Zyara.Domain.Entities.BanAppeal", b =>
+                {
+                    b.HasOne("Zyara.Domain.Entities.Provider", "Provider")
+                        .WithMany()
+                        .HasForeignKey("ProviderId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Provider");
                 });
 
             modelBuilder.Entity("Zyara.Domain.Entities.Booking", b =>

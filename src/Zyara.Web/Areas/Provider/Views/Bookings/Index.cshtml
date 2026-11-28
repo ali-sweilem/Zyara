@@ -1,6 +1,7 @@
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @using Zyara.Domain.Enums
 @using Zyara.Services.Features.Bookings.Dtos
+@using Zyara.Services.Features.Bans
 @model ProviderBookingsPageDto
 
 @{
@@ -55,6 +56,19 @@
     @if (TempData["Error"] != null)
     {
         <div class="alert alert-danger border-0 shadow-sm">@TempData["Error"]</div>
+    }
+    @if (ViewData["Ban"] is ProviderBanStatusDto ban && ban.IsBanned)
+    {
+        <div class="alert alert-danger border-0 shadow-sm d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <i class="bi bi-slash-circle me-1"></i>
+                <strong>You are banned until @(ban.BannedUntil?.ToString("ddd, dd MMM yyyy hh:mm tt")).</strong>
+                Patients cannot book you, but your existing bookings continue.
+            </div>
+            <a asp-area="Provider" asp-controller="Ban" asp-action="Index" class="btn btn-sm btn-outline-danger rounded-pill">
+                @(ban.HasPendingAppeal ? "Excuse sent" : "Send an excuse")
+            </a>
+        </div>
     }
 
     @* ───────── 1) waiting for the provider ───────── *@
@@ -123,6 +137,10 @@
                             </div>
 
                             <div class="my-2 small"><i class="bi bi-clock me-1"></i>@When(b)</div>
+                            @if (b.IsHomeVisit)
+                            {
+                                <div class="my-2 small text-muted"><i class="bi bi-geo-alt me-1"></i>The visit location is shared after you accept.</div>
+                            }
                             <div class="small text-muted mb-3">Total: @b.TotalPrice.ToString("0.##") EGP</div>
 
                             <div class="d-flex gap-2">
@@ -203,6 +221,23 @@
                             }
 
                             <div class="my-2 small"><i class="bi bi-clock me-1"></i>@When(b)</div>
+                            @if (b.IsHomeVisit)
+                            {
+                                <div class="my-2 small">
+                                    <i class="bi bi-geo-alt me-1 text-primary"></i>
+                                    @if (!string.IsNullOrWhiteSpace(b.VisitAddress))
+                                    {
+                                        <span class="fw-medium">@b.VisitAddress</span>
+                                        <a href="@b.MapUrl" target="_blank" rel="noopener" class="ms-2 text-decoration-none">
+                                            <i class="bi bi-map me-1"></i>Open in Maps
+                                        </a>
+                                    }
+                                    else
+                                    {
+                                        <span class="text-muted">No address was saved for this booking.</span>
+                                    }
+                                </div>
+                            }
                             <div class="small text-muted mb-3">
                                 Total: @b.TotalPrice.ToString("0.##") EGP
                                 @if (b.PaymentMethod.HasValue)
@@ -237,6 +272,10 @@
                                 {
                                     <div class="form-text">Ask the patient for the 4-digit code shown on their booking confirmation.</div>
                                 }
+                                <form asp-area="Provider" asp-controller="Bookings" asp-action="Cancel" asp-route-id="@b.Id" method="post" class="mt-2"
+                                      onsubmit="return confirm('Cancel this booking? If the appointment is today you will be fined the platform commission, and a second same-day cancellation in one week bans you for 7 days.');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-3">Cancel booking</button>
+                                </form>
                             }
                         </div>
                     </div>

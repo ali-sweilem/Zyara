@@ -2,7 +2,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Zyara.Domain.Enums;
 using Zyara.Services.Common;
+using Zyara.Services.Features.Bans;
 using Zyara.Services.Features.Bookings.Interfaces;
+using Zyara.Services.Features.Cancellations;
 using Zyara.Services.Features.Identity.Interfaces;
 
 namespace Zyara.Web.Areas.Provider.Controllers
@@ -16,11 +18,17 @@ namespace Zyara.Web.Areas.Provider.Controllers
     public sealed class BookingsController : Controller
     {
         private readonly IProviderBookingService _bookings;
+        private readonly ICancellationService _cancellations;
+        private readonly IBanAppealService _bans;
         private readonly ICurrentUser _currentUser;
 
-        public BookingsController(IProviderBookingService bookings, ICurrentUser currentUser)
+        public BookingsController(
+            IProviderBookingService bookings, ICancellationService cancellations,
+            IBanAppealService bans, ICurrentUser currentUser)
         {
             _bookings = bookings;
+            _cancellations = cancellations;
+            _bans = bans;
             _currentUser = currentUser;
         }
 
@@ -28,7 +36,9 @@ namespace Zyara.Web.Areas.Provider.Controllers
         [HttpGet]
         public async Task<IActionResult> Index(CancellationToken cancellationToken)
         {
-            var model = await _bookings.GetRequestsAsync(_currentUser.RequireUserId(), cancellationToken);
+            var providerId = _currentUser.RequireUserId();
+            var model = await _bookings.GetRequestsAsync(providerId, cancellationToken);
+            ViewData["Ban"] = await _bans.GetStatusAsync(providerId, cancellationToken);
             return View(model);
         }
 
@@ -52,6 +62,18 @@ namespace Zyara.Web.Areas.Provider.Controllers
         public async Task<IActionResult> Reject(int id, CancellationToken cancellationToken) =>
             Done(await _bookings.RejectAsync(_currentUser.RequireUserId(), id, cancellationToken),
                  "Booking rejected.");
+
+        // POST /Provider/Bookings/Cancel/5 : cancel an ACCEPTED booking (same-day cancellations are fined)
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Cancel(int id, CancellationToken cancellationToken)
+        {
+            var result = await _cancellations.CancelByProviderAsync(_currentUser.RequireUserId(), id, cancellationToken);
+            if (result.Succeeded) TempData["Message"] = result.Value!.Message;
+            else TempData["Error"] = result.Error;
+
+            return RedirectToAction(nameof(Index));
+        }
 
         [HttpPost]
         [ValidateAntiForgeryToken]

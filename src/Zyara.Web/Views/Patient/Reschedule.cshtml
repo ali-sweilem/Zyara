@@ -1,0 +1,66 @@
+@using Zyara.Services.Features.Cancellations
+@model RescheduleOptionsDto
+
+@{
+    ViewData["Title"] = "Reschedule appointment";
+    var groups = Model.Slots.GroupBy(s => s.Date.Date).OrderBy(g => g.Key).ToList();
+}
+
+<div class="container py-4" style="max-width: 760px;">
+    <a asp-action="Index" class="text-decoration-none small"><i class="bi bi-arrow-left me-1"></i>Back to my bookings</a>
+
+    <h1 class="h3 fw-bold mt-2 mb-1">Reschedule appointment</h1>
+    <p class="text-muted">
+        @Model.ServiceName with @Model.ProviderName · now on
+        <strong>@Model.CurrentDate.ToString("ddd, dd MMM yyyy")</strong> at
+        <strong>@DateTime.Today.Add(Model.CurrentStartTime).ToString("hh:mm tt")</strong>
+    </p>
+
+    @if (TempData["Error"] is string err)
+    {
+        <div class="alert alert-danger border-0 shadow-sm">@err</div>
+    }
+
+    <div class="alert alert-info border-0 small">
+        You can change the time for free, but not less than 1 hour before the appointment.
+    </div>
+
+    @if (!groups.Any())
+    {
+        <div class="card border-0 shadow-sm rounded-4"><div class="card-body text-muted">
+            This provider has no other free time slots right now.
+        </div></div>
+    }
+    else
+    {
+        <form asp-action="Reschedule" method="post">
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="bookingId" value="@Model.BookingId" />
+
+            @foreach (var day in groups)
+            {
+                <div class="card border-0 shadow-sm rounded-4 mb-3">
+                    <div class="card-body">
+                        <div class="fw-semibold mb-2">@day.Key.ToString("dddd, dd MMM yyyy")</div>
+                        <div class="d-flex flex-wrap gap-2">
+                            @foreach (var slot in day)
+                            {
+                                <div>
+                                    <input type="radio" class="btn-check" name="newTimeSlotId" id="slot-@slot.Id" value="@slot.Id" required />
+                                    <label class="btn btn-outline-primary rounded-pill" for="slot-@slot.Id">
+                                        @DateTime.Today.Add(slot.StartTime).ToString("hh:mm tt")
+                                    </label>
+                                </div>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+
+            <button type="submit" class="btn btn-primary rounded-pill px-4"
+                    onclick="return confirm('Move your appointment to the selected time?')">
+                <i class="bi bi-calendar2-check me-1"></i>Confirm new time
+            </button>
+        </form>
+    }
+</div>

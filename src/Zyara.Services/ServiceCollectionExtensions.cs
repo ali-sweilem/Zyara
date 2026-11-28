@@ -8,6 +8,8 @@ using Zyara.Services.Features.Administration;
 using Zyara.Services.Features.Administration.Interfaces;
 using Zyara.Services.Features.Bookings;
 using Zyara.Services.Features.Bookings.Interfaces;
+using Zyara.Services.Features.Bans;
+using Zyara.Services.Features.Cancellations;
 using Zyara.Services.Features.Identity;
 using Zyara.Services.Features.MedicalRecords;
 using Zyara.Services.Features.MedicalRecords.Interfaces;
@@ -54,6 +56,8 @@ public static class ServiceCollectionExtensions
 
         services.AddScoped<IBookingService, BookingService>();
         services.AddScoped<IProviderBookingService, ProviderBookingService>();   // provider booking lifecycle
+        services.AddScoped<ICancellationService, CancellationService>();         // cancel / reschedule + fees
+        services.AddScoped<IBanAppealService, BanAppealService>();               // provider bans + excuses
 
         // Moved here from Program.cs (T1)
         services.AddScoped<IPaymentService, PaymentService>();

@@ -9,6 +9,7 @@ using Zyara.Repositories.Data.Repositories;
 using Zyara.Services.Common;
 using Zyara.Services.Features.Notifications.Interfaces;
 using Zyara.Services.Features.Patients.Dtos;
+using Zyara.Services.Features.Shared;
 
 namespace Zyara.Services.Features.Patients;
 
@@ -17,7 +18,8 @@ public sealed class PatientPortalService(
     IRepository<Booking> bookings,
     IRepository<Address> addresses,
     INotificationService notifications,
-    IUnitOfWork unitOfWork) : IPatientPortalService
+    IUnitOfWork unitOfWork,
+    TimeProvider timeProvider) : IPatientPortalService
 {
     public async Task<PatientDashboardDto?> GetDashboardAsync(int patientId, CancellationToken cancellationToken = default)
     {
@@ -39,6 +41,7 @@ public sealed class PatientPortalService(
                 ServiceName = b.Service!.Name,
                 Status = b.Status,
                 HasReview = b.Review != null,
+                Commission = b.Commission,
                 Date = DateOnly.FromDateTime(b.TimeSlot!.Date),
                 StartTime = b.TimeSlot.StartTime
             })
@@ -59,6 +62,7 @@ public sealed class PatientPortalService(
         return new PatientDashboardDto
         {
             PatientName = patient.FullName,
+            NowEgypt = EgyptTime.Now(timeProvider),
             Bookings = patientBookings,
             Addresses = patientAddresses
         };

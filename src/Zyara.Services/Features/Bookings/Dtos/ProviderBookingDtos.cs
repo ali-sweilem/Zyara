@@ -33,6 +33,19 @@ public sealed class ProviderBookingItemDto
         }
     }
 
+    // ── Visit location: same privacy rule as name & phone (hidden while the request is still pending) ──
+    public string? VisitAddress { get; set; }
+    public double? VisitLatitude { get; set; }
+    public double? VisitLongitude { get; set; }
+
+    /// <summary>Google Maps link: exact GPS point when the saved address had one, otherwise a search for the address text.</summary>
+    public string? MapUrl =>
+        VisitLatitude.HasValue && VisitLongitude.HasValue
+            ? FormattableString.Invariant($"https://www.google.com/maps/search/?api=1&query={VisitLatitude.Value},{VisitLongitude.Value}")
+            : string.IsNullOrWhiteSpace(VisitAddress)
+                ? null
+                : $"https://www.google.com/maps/search/?api=1&query={Uri.EscapeDataString(VisitAddress)}";
+
     public string ServiceName { get; set; } = string.Empty;
     public bool IsHomeVisit { get; set; }
     public DateTime Date { get; set; }

@@ -44,14 +44,14 @@ public sealed class WalletService : IWalletService
         {
             // the patient paid the platform: the provider gets price - platform fee - commission
             type = WalletTransactionType.OnlineEarning;
-            amount = booking.TotalPrice - booking.ServiceFee - booking.Commission;
+            amount = booking.TotalPrice - booking.ServiceFee - booking.Commission - booking.PenaltyAmount;
             description = $"Booking #{booking.Id}: online payment (your share after commission)";
         }
         else if (payment is { Method: PaymentMethod.CashOnArrival, Status: PaymentStatus.Collected })
         {
             // the provider kept the cash: he owes the platform its fee + commission
             type = WalletTransactionType.CashCommission;
-            amount = -(booking.ServiceFee + booking.Commission);
+            amount = -(booking.ServiceFee + booking.Commission + booking.PenaltyAmount);
             description = $"Booking #{booking.Id}: cash collected (platform fee + commission)";
         }
         else
@@ -72,6 +72,22 @@ public sealed class WalletService : IWalletService
         });
 
         return amount;
+    }
+
+    public void RecordCancellationAdjustment(
+        int providerId, int bookingId, WalletTransactionType type, decimal amount, string description)
+    {
+        if (amount == 0m) return;
+
+        _transactions.Add(new WalletTransaction
+        {
+            ProviderId = providerId,
+            BookingId = bookingId,
+            Type = type,
+            Amount = amount,
+            Description = description,
+            CreatedAt = _timeProvider.GetUtcNow().UtcDateTime
+        });
     }
 
     public Task ApplyBalanceDeltaAsync(int providerId, decimal delta, CancellationToken cancellationToken = default) =>

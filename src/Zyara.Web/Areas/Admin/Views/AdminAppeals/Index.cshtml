@@ -1,0 +1,56 @@
+@using Zyara.Services.Features.Bans
+@model IReadOnlyList<BanAppealDto>
+@{
+    ViewData["Title"] = "Ban excuses";
+}
+
+<div class="container py-4" style="max-width: 1000px;">
+    <div class="mb-4">
+        <p class="text-primary fw-semibold small mb-1">Admin Panel</p>
+        <h1 class="h3 fw-bold mb-1"><i class="bi bi-envelope-exclamation me-2 text-primary"></i>Ban excuses</h1>
+        <p class="text-muted mb-0">A ban ends by itself after 7 days. Accepting an excuse lifts it at once.</p>
+    </div>
+
+    @if (TempData["Success"] is string ok) { <div class="alert alert-success border-0 shadow-sm py-2">@ok</div> }
+    @if (TempData["Error"] is string err) { <div class="alert alert-danger border-0 shadow-sm py-2">@err</div> }
+
+    @if (!Model.Any())
+    {
+        <div class="card border rounded-3"><div class="card-body text-muted">No excuses yet.</div></div>
+    }
+
+    @foreach (var a in Model)
+    {
+        <div class="card border rounded-3 mb-3">
+            <div class="card-body">
+                <div class="d-flex flex-wrap justify-content-between gap-2 mb-2">
+                    <div>
+                        <div class="fw-bold">@a.ProviderName</div>
+                        <div class="small text-muted">
+                            Sent @a.CreatedAt.ToString("dd MMM yyyy hh:mm tt")
+                            @if (a.BannedUntil.HasValue) { <text> · banned until @a.BannedUntil.Value.ToString("dd MMM yyyy hh:mm tt")</text> }
+                            else { <text> · no longer banned</text> }
+                        </div>
+                    </div>
+                    <span class="badge align-self-start @(a.Status == Zyara.Domain.Enums.AppealStatus.Pending ? "bg-warning text-dark" : a.Status == Zyara.Domain.Enums.AppealStatus.Approved ? "bg-success" : "bg-secondary")">@a.Status</span>
+                </div>
+
+                <p class="mb-2" style="white-space: pre-line;">@a.Message</p>
+
+                @if (a.Status == Zyara.Domain.Enums.AppealStatus.Pending)
+                {
+                    <form asp-area="Admin" asp-controller="AdminAppeals" asp-action="Review" method="post" class="d-flex flex-wrap gap-2 align-items-center">
+                        <input type="hidden" name="id" value="@a.Id" />
+                        <input type="text" name="note" maxlength="500" class="form-control form-control-sm" style="max-width: 320px;" placeholder="Note to the provider (optional)" />
+                        <button type="submit" name="approve" value="true" class="btn btn-sm btn-success rounded-pill px-3">Accept &amp; lift ban</button>
+                        <button type="submit" name="approve" value="false" class="btn btn-sm btn-outline-danger rounded-pill px-3">Reject</button>
+                    </form>
+                }
+                else if (!string.IsNullOrWhiteSpace(a.AdminNote))
+                {
+                    <div class="small text-muted">Admin note: @a.AdminNote</div>
+                }
+            </div>
+        </div>
+    }
+</div>

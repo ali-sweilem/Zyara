@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Zyara.Services.Features.Authorization;
+using Zyara.Services.Features.Cancellations;
 using Zyara.Services.Features.Identity.Interfaces;
 using Zyara.Services.Features.Patients;
 using Zyara.Services.Features.Patients.Dtos;
@@ -14,6 +15,7 @@ public sealed class PatientController(
     IPatientPortalService portal,
     IPatientProfileService profile,
     ICareRecipientService careRecipients,
+    ICancellationService cancellations,
     ICurrentUser currentUser) : Controller
 {
     [HttpGet]
@@ -27,8 +29,38 @@ public sealed class PatientController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Cancel(int bookingId, CancellationToken cancellationToken)
     {
-        var result = await portal.CancelBookingAsync(currentUser.RequireUserId(), bookingId, cancellationToken);
-        TempData[result.Succeeded ? "Success" : "Error"] = result.Succeeded ? "Booking cancelled." : result.Error;
+        var result = await cancellations.CancelByPatientAsync(currentUser.RequireUserId(), bookingId, cancellationToken);
+        TempData[result.Succeeded ? "Success" : "Error"] = result.Succeeded ? result.Value!.Message : result.Error;
+        return RedirectToAction(nameof(Index));
+    }
+
+    // GET /Patient/Reschedule?bookingId=5 : pick another free slot of the same provider
+    [HttpGet]
+    public async Task<IActionResult> Reschedule(int bookingId, CancellationToken cancellationToken)
+    {
+        var result = await cancellations.GetRescheduleOptionsAsync(currentUser.RequireUserId(), bookingId, cancellationToken);
+        if (!result.Succeeded)
+        {
+            TempData["Error"] = result.Error;
+            return RedirectToAction(nameof(Index));
+        }
+
+        return View(result.Value);
+    }
+
+    // POST /Patient/Reschedule
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Reschedule(int bookingId, int newTimeSlotId, CancellationToken cancellationToken)
+    {
+        var result = await cancellations.RescheduleAsync(currentUser.RequireUserId(), bookingId, newTimeSlotId, cancellationToken);
+        if (!result.Succeeded)
+        {
+            TempData["Error"] = result.Error;
+            return RedirectToAction(nameof(Reschedule), new { bookingId });
+        }
+
+        TempData["Success"] = "Your appointment was moved.";
         return RedirectToAction(nameof(Index));
     }
 

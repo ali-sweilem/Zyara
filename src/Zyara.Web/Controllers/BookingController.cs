@@ -176,6 +176,8 @@ public sealed class BookingController : Controller
             ProviderServiceId = form.SelectedProviderServiceId,
             SelectedCareRecipientId = form.SelectedCareRecipientId,
             Notes = finalNotes,
+            SelectedAddressId = form.SelectedAddressId,
+            CustomAddress = form.CustomAddress,
             PaymentMethod = form.PaymentMethod,
             CardHolderName = form.CardHolderName,
             CardNumber = form.CardNumber,
@@ -314,7 +316,8 @@ public sealed class BookingController : Controller
             PatientAddresses = addresses,
             SelectedAddressId = addresses.FirstOrDefault()?.Id,
             CareRecipients = recipients,
-            SelectedCareRecipientId = recipients.FirstOrDefault()?.Id ?? 0
+            SelectedCareRecipientId = recipients.FirstOrDefault()?.Id ?? 0,
+            OutstandingPenalty = await _bookingService.GetOutstandingPenaltyAsync(patientId, cancellationToken)
         };
     }
 }

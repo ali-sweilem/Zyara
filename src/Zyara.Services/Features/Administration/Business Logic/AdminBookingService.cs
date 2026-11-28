@@ -91,6 +91,8 @@ namespace Zyara.Services.Features.Administration
                 return ServiceResult.Fail("Only pending or confirmed bookings can be cancelled.");
 
             booking.Status = BookingStatus.Cancelled;
+            booking.CancelledBy = CancelledBy.Admin;
+            booking.CancelledAt = DateTime.UtcNow;
             if (booking.TimeSlot is not null)
                 booking.TimeSlot.Status = TimeSlotStatus.Available;
 

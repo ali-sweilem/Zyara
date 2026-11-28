@@ -20,6 +20,10 @@ public static class EgyptTime
         return TimeZoneInfo.ConvertTimeFromUtc(utc, TimeZone);
     }
 
+    /// <summary>Converts an Egypt local time (e.g. the start of the week) to UTC.</summary>
+    public static DateTime ConvertEgyptToUtc(DateTime egyptLocal) =>
+        TimeZoneInfo.ConvertTimeToUtc(DateTime.SpecifyKind(egyptLocal, DateTimeKind.Unspecified), TimeZone);
+
     private static TimeZoneInfo ResolveTimeZone()
     {
         try
