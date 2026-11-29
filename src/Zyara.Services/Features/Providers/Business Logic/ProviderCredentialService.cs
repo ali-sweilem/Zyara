@@ -31,13 +31,7 @@ namespace Zyara.Services.Features.Providers
         private string UploadFolder =>
             Path.Combine(_env.ContentRootPath, "App_Data", "PrivateUploads", "credentials");
 
-        public Task<ProviderCredential?> GetCredentialAsync(int id)
-        {
-            return DB.ProviderCredentials
-                .AsNoTracking()
-                .FirstOrDefaultAsync(c => c.Id == id);
-        }
-
+       
         public Task<ProviderCredential?> GetCredentialAsync(int id)
         {
             return DB.ProviderCredentials
