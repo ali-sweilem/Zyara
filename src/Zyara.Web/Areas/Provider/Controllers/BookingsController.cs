@@ -2,9 +2,9 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Zyara.Domain.Enums;
 using Zyara.Services.Common;
-using Zyara.Services.Features.Bans;
+using Zyara.Services.Features.Bans.Interfaces;
 using Zyara.Services.Features.Bookings.Interfaces;
-using Zyara.Services.Features.Cancellations;
+using Zyara.Services.Features.Cancellations.Interfaces;
 using Zyara.Services.Features.Identity.Interfaces;
 
 namespace Zyara.Web.Areas.Provider.Controllers

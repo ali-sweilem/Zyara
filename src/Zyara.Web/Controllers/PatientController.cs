@@ -3,7 +3,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Zyara.Services.Features.Authorization;
-using Zyara.Services.Features.Cancellations;
+using Zyara.Services.Features.Cancellations.Interfaces;
 using Zyara.Services.Features.Identity.Interfaces;
 using Zyara.Services.Features.Patients;
 using Zyara.Services.Features.Patients.Dtos;
@@ -53,6 +53,12 @@ public sealed class PatientController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Reschedule(int bookingId, int newTimeSlotId, CancellationToken cancellationToken)
     {
+        if (bookingId <= 0 || newTimeSlotId <= 0)
+        {
+            TempData["Error"] = "Please choose a valid appointment and time slot.";
+            return RedirectToAction(nameof(Index));
+        }
+
         var result = await cancellations.RescheduleAsync(currentUser.RequireUserId(), bookingId, newTimeSlotId, cancellationToken);
         if (!result.Succeeded)
         {

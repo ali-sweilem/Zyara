@@ -3,7 +3,7 @@ using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Zyara.Domain.Entities;
 using Zyara.Domain.Enums;
-using Zyara.Repositories.Data;
+using Zyara.Repositories.Data.Repositories;
 using Zyara.Services.Features.Payments.Dtos;
 using Zyara.Services.Features.Payments.Interface;
 
@@ -11,16 +11,20 @@ namespace Zyara.Services.Features.Payments
 {
     public class PaymentService : IPaymentService
     {
-        private readonly ZyaraDbContext _db;
+        private readonly IRepository<Booking> _bookingRepo;
+        private readonly IRepository<Payment> _paymentRepo;
+        private readonly IUnitOfWork _unitOfWork;
 
-        public PaymentService(ZyaraDbContext db)
+        public PaymentService(IRepository<Booking> bookingRepo, IRepository<Payment> paymentRepo, IUnitOfWork unitOfWork)
         {
-            _db = db;
+            _bookingRepo = bookingRepo;
+            _paymentRepo = paymentRepo;
+            _unitOfWork = unitOfWork;
         }
 
         public async Task<PaymentDto?> GetPaymentDetailsAsync(int bookingId)
         {
-            var booking = await _db.Bookings
+            var booking = await _bookingRepo.Query()
                 .AsNoTracking()
                 .FirstOrDefaultAsync(b => b.Id == bookingId);
 
@@ -36,7 +40,7 @@ namespace Zyara.Services.Features.Payments
 
         public async Task<bool> AddPaymentAsync(int bookingId)
         {
-            var booking = await _db.Bookings
+            var booking = await _bookingRepo.Query()
                 .Include(b => b.Payment)
                 .Include(b => b.Service)
                 .FirstOrDefaultAsync(b => b.Id == bookingId);
@@ -55,7 +59,7 @@ namespace Zyara.Services.Features.Payments
                     RefundedAmount = 0m
                 };
 
-                _db.Payments.Add(payment);
+                _paymentRepo.Add(payment);
             }
 
             // 2. توليد OTP إذا كانت الخدمة زيارة منزلية
@@ -67,13 +71,13 @@ namespace Zyara.Services.Features.Payments
                 booking.OtpCode = Random.Shared.Next(1000, 10000).ToString();
             }
 
-            await _db.SaveChangesAsync();
+            await _unitOfWork.SaveChangesAsync();
             return true;
         }
 
         public async Task<string?> GenerateOtpAsync(int bookingId)
         {
-            var booking = await _db.Bookings
+            var booking = await _bookingRepo.Query()
                 .Include(b => b.Service)
                 .FirstOrDefaultAsync(b => b.Id == bookingId);
 
@@ -86,18 +90,18 @@ namespace Zyara.Services.Features.Payments
             {
                 string otp = Random.Shared.Next(1000, 10000).ToString();
                 booking.OtpCode = otp;
-                await _db.SaveChangesAsync();
+                await _unitOfWork.SaveChangesAsync();
                 return otp;
             }
 
             booking.OtpCode = string.Empty;
-            await _db.SaveChangesAsync();
+            await _unitOfWork.SaveChangesAsync();
             return null;
         }
 
         public async Task<BookingConfirmationDto?> GetBookingConfirmationAsync(int bookingId)
         {
-            var booking = await _db.Bookings
+            var booking = await _bookingRepo.Query()
                 .Include(b => b.Service)
                 .AsNoTracking()
                 .FirstOrDefaultAsync(b => b.Id == bookingId);
@@ -125,7 +129,7 @@ namespace Zyara.Services.Features.Payments
 
         private async Task<bool> Transition(int bookingId, Action<Payment> change)
         {
-            var payment = await _db.Payments.FirstOrDefaultAsync(p => p.BookingId == bookingId);
+            var payment = await _paymentRepo.FirstOrDefaultAsync(p => p.BookingId == bookingId);
             if (payment is null || payment.Method != PaymentMethod.OnlinePayment) return false;
 
             try
@@ -137,7 +141,7 @@ namespace Zyara.Services.Features.Payments
                 return false;
             }
 
-            await _db.SaveChangesAsync();
+            await _unitOfWork.SaveChangesAsync();
             return true;
         }
     }

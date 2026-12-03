@@ -1,6 +1,7 @@
 using Zyara.Services.Common;
+using Zyara.Services.Features.Bans.Dtos;
 
-namespace Zyara.Services.Features.Bans;
+namespace Zyara.Services.Features.Bans.Interfaces;
 
 /// <summary>
 /// A ban lasts 7 days and then ends by itself (Provider.BannedUntil passes).

@@ -43,7 +43,7 @@ public sealed class PatientProfileDto
     public bool HasSelfCareRecipient { get; init; }
 }
 
-public sealed class EditPatientProfileDto
+public sealed class EditPatientProfileDto : IValidatableObject
 {
     [Required(ErrorMessage = "Full name is required.")]
     [StringLength(100, ErrorMessage = "Full name cannot exceed 100 characters.")]
@@ -58,6 +58,19 @@ public sealed class EditPatientProfileDto
 
     [Required(ErrorMessage = "Please choose your gender.")]
     public Gender? Gender { get; set; }
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (DateOfBirth is { } dob)
+        {
+            var today = DateOnly.FromDateTime(DateTime.UtcNow);
+            if (dob > today || dob.Year < 1900)
+            {
+                yield return new ValidationResult(
+                    "Enter a valid date of birth.", new[] { nameof(DateOfBirth) });
+            }
+        }
+    }
 }
 
 public sealed class AddAddressDto
@@ -86,7 +99,8 @@ public sealed class ChangePasswordDto
     public string CurrentPassword { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Enter the new password.")]
-    [StringLength(100, MinimumLength = 8, ErrorMessage = "The new password must be at least 8 characters.")]
+    [StringLength(100, MinimumLength = 8, ErrorMessage = "The new password must be between 8 and 100 characters.")]
+    [RegularExpression(@"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$", ErrorMessage = "Password must contain an uppercase letter, a lowercase letter, and a digit.")]
     [DataType(DataType.Password)]
     public string NewPassword { get; set; } = string.Empty;
 

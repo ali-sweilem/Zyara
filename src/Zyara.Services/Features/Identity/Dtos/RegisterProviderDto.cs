@@ -1,9 +1,10 @@
+using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using Zyara.Domain.Enums;
 
 namespace Zyara.Services.Features.Identity.Dtos;
 
-public class RegisterProviderDto : RegisterBaseDto
+public class RegisterProviderDto : RegisterBaseDto, IValidatableObject
 {
     /// <summary>Only Doctor or Nurse are accepted (re-checked on the server; Admin is never allowed).</summary>
     [Required(ErrorMessage = "Choose Doctor or Nurse.")]
@@ -27,4 +28,14 @@ public class RegisterProviderDto : RegisterBaseDto
     [StringLength(100)]
     [Display(Name = "License number")]
     public string? LicenseNumber { get; set; }
+
+    public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
+    {
+        if (ProviderType == UserRole.Doctor && string.IsNullOrWhiteSpace(LicenseNumber))
+        {
+            yield return new ValidationResult(
+                "License number is required for doctors.",
+                new[] { nameof(LicenseNumber) });
+        }
+    }
 }

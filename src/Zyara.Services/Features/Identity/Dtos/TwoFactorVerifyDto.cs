@@ -6,6 +6,7 @@ namespace Zyara.Services.Features.Identity.Dtos;
 public sealed class TwoFactorVerifyDto
 {
     [Required(ErrorMessage = "Enter the 6-digit code from your app.")]
+    [RegularExpression(@"^\d{6}$", ErrorMessage = "The code must contain exactly 6 digits.")]
     [Display(Name = "Authenticator code")]
     public string Code { get; set; } = string.Empty;
 
@@ -22,6 +23,7 @@ public sealed class TwoFactorVerifyDto
 public sealed class RecoveryCodeLoginDto
 {
     [Required(ErrorMessage = "Enter one of your recovery codes.")]
+    [StringLength(32, MinimumLength = 6, ErrorMessage = "Enter a valid recovery code.")]
     [Display(Name = "Recovery code")]
     public string RecoveryCode { get; set; } = string.Empty;
 

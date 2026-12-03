@@ -6,7 +6,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Zyara.Domain.Entities;
 using Zyara.Domain.Enums;
-using Zyara.Repositories.Data;
+using Zyara.Repositories.Data.Repositories;
 using Zyara.Services.Features.Authorization;
 using Zyara.Services.Features.Identity.Interfaces;
 using Zyara.Services.Features.Providers.Dtos;
@@ -18,18 +18,21 @@ namespace Zyara.Web.Areas.Provider.Controllers
     [Area("Provider")]
     public class ScheduleController : Controller
     {
-        private readonly ZyaraDbContext _context;
+        private readonly IRepository<TimeSlot> _slotRepo;
+        private readonly IUnitOfWork _unitOfWork;
         private readonly ICurrentUser _currentUser;
         private readonly IAuthorizationService _auth;
         private readonly IWeeklyScheduleService _weekly;
 
         public ScheduleController(
-            ZyaraDbContext context,
+            IRepository<TimeSlot> slotRepo,
+            IUnitOfWork unitOfWork,
             ICurrentUser currentUser,
             IAuthorizationService auth,
             IWeeklyScheduleService weekly)
         {
-            _context = context;
+            _slotRepo = slotRepo;
+            _unitOfWork = unitOfWork;
             _currentUser = currentUser;
             _auth = auth;
             _weekly = weekly;
@@ -87,8 +90,8 @@ namespace Zyara.Web.Areas.Provider.Controllers
             }
 
             // 4. التحقق من التضارب مع مواعيد أخرى لنفس مقدم الخدمة في نفس اليوم
-            bool hasOverlap = _context.TimeSlots
-                .Any(t => t.ProviderId == currentProviderId
+            bool hasOverlap = await _slotRepo.Query()
+                .AnyAsync(t => t.ProviderId == currentProviderId
                           && t.Date.Date == newSlot.Date.Date
                           && t.StartTime < calculatedEndTime
                           && t.EndTime > newSlot.StartTime);
@@ -116,8 +119,8 @@ namespace Zyara.Web.Areas.Provider.Controllers
                 ProviderId = currentProviderId
             };
 
-            _context.TimeSlots.Add(timeSlotEntity);
-            await _context.SaveChangesAsync();
+            _slotRepo.Add(timeSlotEntity);
+            await _unitOfWork.SaveChangesAsync();
 
             TempData["Message"] = "New 2-hour time slot added successfully.";
             return RedirectToAction(nameof(Index));
@@ -127,8 +130,7 @@ namespace Zyara.Web.Areas.Provider.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> DeleteTimeSlot(int id)
         {
-            var slot = await _context.TimeSlots
-                .FirstOrDefaultAsync(t => t.Id == id);
+            var slot = await _slotRepo.FindAsync(new object[] { id });
 
             if (slot == null)
             {
@@ -144,8 +146,8 @@ namespace Zyara.Web.Areas.Provider.Controllers
             // الحذف مسموح فقط إذا كان الموعد متاحاً
             if (slot.Status == TimeSlotStatus.Available)
             {
-                _context.TimeSlots.Remove(slot);
-                _context.SaveChanges();
+                _slotRepo.Remove(slot);
+                await _unitOfWork.SaveChangesAsync();
                 TempData["Message"] = "Time slot deleted successfully.";
             }
             else
@@ -186,9 +188,17 @@ namespace Zyara.Web.Areas.Provider.Controllers
             TimeSpan? endTime,
             CancellationToken cancellationToken)
         {
-            if (startTime is null || endTime is null)
+            if (days is null || days.Count == 0)
             {
-                TempData["Error"] = "Choose both start and end times.";
+                TempData["Error"] = "Choose at least one working day.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            if (startTime is null || endTime is null ||
+                startTime < TimeSpan.Zero || endTime > TimeSpan.FromHours(24) ||
+                endTime <= startTime)
+            {
+                TempData["Error"] = "Choose a valid start and end time.";
                 return RedirectToAction(nameof(Index));
             }
 
@@ -215,7 +225,7 @@ namespace Zyara.Web.Areas.Provider.Controllers
             int currentProviderId = _currentUser.RequireUserId();
             var targetDate = date.Date;
 
-            var freeSlots = await _context.TimeSlots
+            var freeSlots = await _slotRepo.Query()
                 .Where(t => t.ProviderId == currentProviderId && t.Date == targetDate && t.Status == TimeSlotStatus.Available)
                 .ToListAsync(cancellationToken);
 
@@ -225,8 +235,11 @@ namespace Zyara.Web.Areas.Provider.Controllers
                 return RedirectToAction(nameof(Index));
             }
 
-            _context.TimeSlots.RemoveRange(freeSlots);
-            await _context.SaveChangesAsync(cancellationToken);
+            foreach (var slot in freeSlots)
+            {
+                _slotRepo.Remove(slot);
+            }
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
 
             TempData["Message"] = $"Cleared {freeSlots.Count} available slot(s) on {targetDate:dd MMM yyyy}. Booked slots remain intact.";
             return RedirectToAction(nameof(Index));
@@ -247,7 +260,7 @@ namespace Zyara.Web.Areas.Provider.Controllers
 
         private List<TimeSlotDto> GetProviderSlots(int providerId)
         {
-            return _context.TimeSlots
+            return _slotRepo.Query()
                 .AsNoTracking()
                 .Where(t => t.ProviderId == providerId)
                 .OrderBy(t => t.Date)
@@ -265,4 +278,3 @@ namespace Zyara.Web.Areas.Provider.Controllers
         }
     }
 }
-

@@ -9,7 +9,7 @@
             <h1 class="h3 fw-bold mb-1">Two-factor verification</h1>
             <p class="text-muted mb-4">Open your authenticator app and enter the 6-digit code for Zyara.</p>
 
-            <form asp-action="Verify" method="post" novalidate>
+            <form asp-action="Verify" method="post">
                 <div asp-validation-summary="ModelOnly" class="alert alert-danger border-0 rounded-4"></div>
                 <input type="hidden" asp-for="ReturnUrl" />
                 <input type="hidden" asp-for="RememberMe" />

@@ -1,6 +1,7 @@
 @addTagHelper *, Microsoft.AspNetCore.Mvc.TagHelpers
 @using Zyara.Domain.Enums
 @using Zyara.Services.Features.Bans
+@using Zyara.Services.Features.Bans.Dtos
 @model ProviderBanStatusDto
 
 @{
@@ -51,9 +52,10 @@
             <div class="card border-0 shadow-sm rounded-4">
                 <div class="card-body">
                     <form asp-area="Provider" asp-controller="Ban" asp-action="Appeal" method="post">
-                        <label for="message" class="form-label fw-semibold small">Your excuse</label>
-                        <textarea id="message" name="message" rows="4" maxlength="1000" required minlength="10"
+                        <label for="Message" class="form-label fw-semibold small">Your excuse</label>
+                        <textarea id="Message" name="Message" rows="4"
                                   class="form-control mb-3" placeholder="Explain why you had to cancel..."></textarea>
+                        <span class="text-danger small">@Html.ValidationMessage("Message")</span>
                         <button type="submit" class="btn btn-primary rounded-pill px-4">Send to admin</button>
                     </form>
                 </div>

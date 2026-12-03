@@ -5,8 +5,9 @@ using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.AspNetCore.Http;
 using Microsoft.EntityFrameworkCore;
+using Zyara.Domain.Entities;
 using Zyara.Domain.Enums;
-using Zyara.Repositories.Data;
+using Zyara.Repositories.Data.Repositories;
 using Zyara.Services.Features.Providers.Dtos;
 using Zyara.Services.Features.Providers.Interfaces;
 
@@ -14,12 +15,23 @@ namespace Zyara.Services.Features.Providers;
 
 public sealed class ProviderDetailsService : IProviderDetailsService
 {
-    private readonly ZyaraDbContext _db;
+    private readonly IRepository<Provider> _providerRepo;
+    private readonly IRepository<Review> _reviewRepo;
+    private readonly IRepository<User> _userRepo;
+    private readonly IUnitOfWork _unitOfWork;
     private readonly TimeProvider _timeProvider;
 
-    public ProviderDetailsService(ZyaraDbContext db, TimeProvider timeProvider)
+    public ProviderDetailsService(
+        IRepository<Provider> providerRepo,
+        IRepository<Review> reviewRepo,
+        IRepository<User> userRepo,
+        IUnitOfWork unitOfWork,
+        TimeProvider timeProvider)
     {
-        _db = db;
+        _providerRepo = providerRepo;
+        _reviewRepo = reviewRepo;
+        _userRepo = userRepo;
+        _unitOfWork = unitOfWork;
         _timeProvider = timeProvider;
     }
 
@@ -29,7 +41,7 @@ public sealed class ProviderDetailsService : IProviderDetailsService
         var today = egyptNow.Date;
         var nowTime = egyptNow.TimeOfDay;
 
-        var provider = await _db.Providers
+        var provider = await _providerRepo.Query()
             .AsNoTracking()
             .PubliclyVisible()
             .Where(p => p.Id == id)
@@ -93,7 +105,7 @@ public sealed class ProviderDetailsService : IProviderDetailsService
         int pageSize,
         CancellationToken cancellationToken = default)
     {
-        var query = _db.Reviews
+        var query = _reviewRepo.Query()
             .AsNoTracking()
             .Where(r => r.Booking.ProviderId == providerId)
             .OrderByDescending(r => r.CreatedAt)
@@ -145,7 +157,7 @@ public sealed class ProviderDetailsService : IProviderDetailsService
     //================================================================Provider Profile================================================================
     public Task<ProviderProfileDto?> showprofile(int providerId)
     {
-        return _db.Providers
+        return _providerRepo.Query()
                 .Where(p => p.Id == providerId)
                 .Select(p => new ProviderProfileDto
                 {
@@ -172,7 +184,7 @@ public sealed class ProviderDetailsService : IProviderDetailsService
 
     public async Task<EditProfileProviderDto?> GetForEditAsync(int id)
     {
-        return await _db.Providers
+        return await _providerRepo.Query()
             .Where(p => p.Id == id)
             .Select(p => new EditProfileProviderDto
             {
@@ -195,7 +207,7 @@ public sealed class ProviderDetailsService : IProviderDetailsService
 
     public async Task<bool> UpdateProfileAsync(EditProfileProviderDto model)
     {
-        var provider = await _db.Providers.FindAsync(model.Id);
+        var provider = await _providerRepo.FindAsync(new object[] { model.Id });
         if (provider is null)
         {
             return false;
@@ -213,7 +225,7 @@ public sealed class ProviderDetailsService : IProviderDetailsService
         if (!string.Equals(provider.Email, newEmail, StringComparison.OrdinalIgnoreCase))
         {
             var normalized = newEmail.ToUpperInvariant();
-            var taken = await _db.Users.AnyAsync(u => u.Id != provider.Id && u.NormalizedEmail == normalized);
+            var taken = await _userRepo.Query().AnyAsync(u => u.Id != provider.Id && u.NormalizedEmail == normalized);
             if (taken)
             {
                 return false;
@@ -231,7 +243,7 @@ public sealed class ProviderDetailsService : IProviderDetailsService
         provider.PhotoUrl = model.PhotoUrl;
         provider.Bio = model.Bio;
 
-        await _db.SaveChangesAsync();
+        await _unitOfWork.SaveChangesAsync();
         return true;
 
 

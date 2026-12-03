@@ -11,7 +11,8 @@ public class ResetPasswordDto
     public string Code { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Password is required.")]
-    [StringLength(100, ErrorMessage = "The {0} must be at least {2} characters long.", MinimumLength = 8)]
+    [StringLength(100, ErrorMessage = "The {0} must be between {2} and {1} characters long.", MinimumLength = 8)]
+    [RegularExpression(@"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$", ErrorMessage = "Password must contain an uppercase letter, a lowercase letter, and a digit.")]
     [DataType(DataType.Password)]
     public string Password { get; set; } = string.Empty;
 
@@ -20,4 +21,3 @@ public class ResetPasswordDto
     [Compare("Password", ErrorMessage = "The password and confirmation password do not match.")]
     public string ConfirmPassword { get; set; } = string.Empty;
 }
-

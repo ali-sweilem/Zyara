@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
-using Zyara.Services.Features.Bans;
+using Zyara.Services.Features.Bans.Interfaces;
 using Zyara.Services.Features.Identity.Interfaces;
+using Zyara.Services.Features.Bans.Dtos;
 
 namespace Zyara.Web.Areas.Admin.Controllers
 {
@@ -21,11 +22,17 @@ namespace Zyara.Web.Areas.Admin.Controllers
             View(await _bans.GetAppealsAsync(cancellationToken));
 
         [HttpPost, ValidateAntiForgeryToken]
-        public async Task<IActionResult> Review(int id, bool approve, string? note, CancellationToken cancellationToken)
+        public async Task<IActionResult> Review(ReviewBanAppealDto dto, CancellationToken cancellationToken)
         {
-            var result = await _bans.ReviewAsync(_currentUser.RequireUserId(), id, approve, note, cancellationToken);
+            if (!ModelState.IsValid)
+            {
+                TempData["Error"] = "Please enter a valid appeal review.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            var result = await _bans.ReviewAsync(_currentUser.RequireUserId(), dto.Id, dto.Approve, dto.Note, cancellationToken);
             TempData[result.Succeeded ? "Success" : "Error"] =
-                result.Succeeded ? (approve ? "Excuse accepted: the ban was lifted." : "Excuse rejected.") : result.Error;
+                result.Succeeded ? (dto.Approve ? "Excuse accepted: the ban was lifted." : "Excuse rejected.") : result.Error;
 
             return RedirectToAction(nameof(Index));
         }

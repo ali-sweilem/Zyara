@@ -37,6 +37,7 @@ namespace Zyara.Services.Features.Providers.Dtos
         public TimeSpan StartTime { get; set; } = new TimeSpan(10, 0, 0); // 10:00 AM default
 
         [Display(Name = "Slot Duration (Minutes)")]
+        [Range(1, 1440, ErrorMessage = "Slot duration must be between 1 and 1440 minutes.")]
         public int SlotDurationMinutes { get; set; } = 120; // 120 minutes fixed by business rule
     }
 
@@ -67,4 +68,3 @@ namespace Zyara.Services.Features.Providers.Dtos
         public List<WeeklySlotDto> WeeklySlots { get; set; } = new();
     }
 }
-

@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using Zyara.Domain.Entities;
 using Zyara.Domain.Enums;
-using Zyara.Repositories.Data;
+using Zyara.Repositories.Data.Repositories;
 using Zyara.Services.Features.Providers.Dtos;
 using Zyara.Services.Features.Providers.Interfaces;
 
@@ -8,16 +9,18 @@ namespace Zyara.Services.Features.Providers
 {
     public class ProviderVerificationService : IProviderVerficationService
     {
-        private readonly ZyaraDbContext DB;
+        private readonly IRepository<Provider> _providerRepo;
+        private readonly IUnitOfWork _unitOfWork;
 
-        public ProviderVerificationService(ZyaraDbContext DB)
+        public ProviderVerificationService(IRepository<Provider> providerRepo, IUnitOfWork unitOfWork)
         {
-            this.DB = DB;
+            _providerRepo = providerRepo;
+            _unitOfWork = unitOfWork;
         }
 
         public async Task<VerificationStatusDto?> GetStatusAsync(int providerId)
         {
-            return await DB.Providers
+            return await _providerRepo.Query()
                 .AsNoTracking()
                 .Where(p => p.Id == providerId)
                 .Select(p => new VerificationStatusDto
@@ -28,20 +31,20 @@ namespace Zyara.Services.Features.Providers
                 .FirstOrDefaultAsync();
         }
 
-       
+
 
         public async Task<bool> IsApprovedAsync(int providerId)
         {
-            return await DB.Providers
+            return await _providerRepo.Query()
                 .AnyAsync(p => p.Id == providerId
                             && p.VerificationStatus == VerificationStatus.Verified);
         }
 
-    
+
 
         public async Task ResetToPendingAsync(int providerId)
         {
-            var provider = await DB.Providers.FindAsync(providerId);
+            var provider = await _providerRepo.FindAsync(new object[] { providerId });
             if (provider == null) return;
 
             // Approved or Rejected -> Pending (new documents need a new review)
@@ -49,7 +52,7 @@ namespace Zyara.Services.Features.Providers
             {
                 provider.VerificationStatus = VerificationStatus.Pending;
                 provider.RejectionReason = null;
-                await DB.SaveChangesAsync();
+                await _unitOfWork.SaveChangesAsync();
             }
         }
     }

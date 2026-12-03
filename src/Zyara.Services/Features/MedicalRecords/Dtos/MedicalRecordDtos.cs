@@ -15,6 +15,7 @@ public sealed class PrescriptionItemInput
 
 public sealed class SavePrescriptionDto
 {
+    [Range(1, int.MaxValue, ErrorMessage = "A valid booking is required.")]
     public int BookingId { get; set; }
     public List<PrescriptionItemInput> Items { get; set; } = new();
 }

@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Zyara.Domain.Entities;
 using Zyara.Domain.Enums;
-using Zyara.Repositories.Data;
+using Zyara.Repositories.Data.Repositories;
 using Zyara.Services.Features.Payments.Dtos;
 using Zyara.Services.Features.Payments.Interface;
 
@@ -9,18 +9,26 @@ namespace Zyara.Services.Features.Payments;
 
 public sealed class CardPaymentService : ICardPaymentService
 {
-    private readonly ZyaraDbContext _db;
+    private readonly IRepository<Booking> _bookingRepo;
+    private readonly IRepository<Payment> _paymentRepo;
+    private readonly IUnitOfWork _unitOfWork;
     private readonly IPaymentGateway _gateway;
 
-    public CardPaymentService(ZyaraDbContext db, IPaymentGateway gateway)
+    public CardPaymentService(
+        IRepository<Booking> bookingRepo,
+        IRepository<Payment> paymentRepo,
+        IUnitOfWork unitOfWork,
+        IPaymentGateway gateway)
     {
-        _db = db;
+        _bookingRepo = bookingRepo;
+        _paymentRepo = paymentRepo;
+        _unitOfWork = unitOfWork;
         _gateway = gateway;
     }
 
     public async Task<GatewayCheckoutDto?> StartCheckoutAsync(int bookingId, string returnUrl)
     {
-        var booking = await _db.Bookings
+        var booking = await _bookingRepo.Query()
             .Include(b => b.Payment)
             .FirstOrDefaultAsync(b => b.Id == bookingId);
         if (booking is null) return null;
@@ -37,8 +45,8 @@ public sealed class CardPaymentService : ICardPaymentService
                 Amount = booking.TotalPrice,
                 RefundedAmount = 0m
             };
-            _db.Payments.Add(payment);
-            await _db.SaveChangesAsync();
+            _paymentRepo.Add(payment);
+            await _unitOfWork.SaveChangesAsync();
         }
         else if (payment.Method != PaymentMethod.OnlinePayment || payment.Status != PaymentStatus.Pending)
         {
@@ -48,7 +56,7 @@ public sealed class CardPaymentService : ICardPaymentService
 
         var checkout = await _gateway.CreateCheckoutAsync(payment, returnUrl);
         payment.GatewayReference = checkout.Reference;
-        await _db.SaveChangesAsync();
+        await _unitOfWork.SaveChangesAsync();
         return checkout;
     }
 
@@ -56,7 +64,7 @@ public sealed class CardPaymentService : ICardPaymentService
     {
         if (string.IsNullOrWhiteSpace(reference)) return null;
 
-        var payment = await _db.Payments
+        var payment = await _paymentRepo.Query()
             .AsNoTracking()
             .FirstOrDefaultAsync(p => p.GatewayReference == reference
                                       && p.Method == PaymentMethod.OnlinePayment
@@ -70,7 +78,7 @@ public sealed class CardPaymentService : ICardPaymentService
         var ev = _gateway.VerifyWebhook(body, signature);
         if (ev is null) return WebhookOutcome.InvalidSignature;
 
-        var payment = await _db.Payments
+        var payment = await _paymentRepo.Query()
             .Include(p => p.Booking).ThenInclude(b => b!.Service)
             .FirstOrDefaultAsync(p => p.GatewayReference == ev.Reference);
         if (payment is null) return WebhookOutcome.UnknownReference;
@@ -86,13 +94,13 @@ public sealed class CardPaymentService : ICardPaymentService
             booking.OtpCode = Random.Shared.Next(1000, 10000).ToString();
         }
 
-        await _db.SaveChangesAsync();
+        await _unitOfWork.SaveChangesAsync();
         return WebhookOutcome.Applied;
     }
 
     public async Task<CardResultDto?> GetResultAsync(int bookingId)
     {
-        var payment = await _db.Payments
+        var payment = await _paymentRepo.Query()
             .AsNoTracking()
             .FirstOrDefaultAsync(p => p.BookingId == bookingId && p.Method == PaymentMethod.OnlinePayment);
 

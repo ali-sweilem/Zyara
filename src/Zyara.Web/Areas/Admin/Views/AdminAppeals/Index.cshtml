@@ -1,4 +1,5 @@
 @using Zyara.Services.Features.Bans
+@using Zyara.Services.Features.Bans.Dtos
 @model IReadOnlyList<BanAppealDto>
 @{
     ViewData["Title"] = "Ban excuses";
@@ -41,9 +42,10 @@
                 {
                     <form asp-area="Admin" asp-controller="AdminAppeals" asp-action="Review" method="post" class="d-flex flex-wrap gap-2 align-items-center">
                         <input type="hidden" name="id" value="@a.Id" />
-                        <input type="text" name="note" maxlength="500" class="form-control form-control-sm" style="max-width: 320px;" placeholder="Note to the provider (optional)" />
-                        <button type="submit" name="approve" value="true" class="btn btn-sm btn-success rounded-pill px-3">Accept &amp; lift ban</button>
-                        <button type="submit" name="approve" value="false" class="btn btn-sm btn-outline-danger rounded-pill px-3">Reject</button>
+                        <input type="hidden" name="Id" value="@a.Id" />
+                        <input type="text" name="Note" maxlength="500" class="form-control form-control-sm" style="max-width: 320px;" placeholder="Note to the provider (optional)" />
+                        <button type="submit" name="Approve" value="true" class="btn btn-sm btn-success rounded-pill px-3">Accept &amp; lift ban</button>
+                        <button type="submit" name="Approve" value="false" class="btn btn-sm btn-outline-danger rounded-pill px-3">Reject</button>
                     </form>
                 }
                 else if (!string.IsNullOrWhiteSpace(a.AdminNote))
