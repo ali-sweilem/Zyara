@@ -8,9 +8,9 @@ using Zyara.Domain.Enums;
 using Zyara.Repositories.Data;
 using Zyara.Repositories.Data.Repositories;
 using Zyara.Services.Features.Identity.Interfaces;
-using Zyara.Services.Features.Patients;
 using Zyara.Services.Features.Patients.Dtos;
 using Xunit;
+using Zyara.Services.Features.Patients;
 
 namespace Zyara.Tests;
 

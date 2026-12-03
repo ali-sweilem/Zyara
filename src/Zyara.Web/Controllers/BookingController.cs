@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
@@ -10,10 +11,10 @@ using Zyara.Services.Features.Authorization;
 using Zyara.Services.Features.Identity.Interfaces;
 using Zyara.Services.Features.Payments.Dtos;
 using Zyara.Services.Features.Payments.Interface;
-using Zyara.Services.Features.Patients;
-using Zyara.Services.Features.Patients.Dtos;
 using Zyara.Services.Features.Providers.Interfaces;
 using Zyara.Services.Features.Shared.Dtos;
+using Zyara.Services.Features.Patients;
+using Zyara.Services.Features.Patients.Dtos;
 
 namespace Zyara.Web.Controllers;
 
@@ -96,9 +97,19 @@ public sealed class BookingController : Controller
         var providerId = form.ProviderId;
 
         var isCard = string.Equals(form.PaymentMethod, "Card", StringComparison.OrdinalIgnoreCase);
+        if (!isCard && !string.Equals(form.PaymentMethod, "Cash", StringComparison.OrdinalIgnoreCase))
+        {
+            ModelState.AddModelError(nameof(form.PaymentMethod), "Choose a valid payment method.");
+        }
 
         if (isCard)
         {
+            if (string.IsNullOrWhiteSpace(form.CardHolderName) ||
+                form.CardHolderName.Trim().Length < 2)
+            {
+                ModelState.AddModelError(nameof(form.CardHolderName), "Please enter the cardholder name.");
+            }
+
             if (string.IsNullOrWhiteSpace(form.CardNumber))
             {
                 ModelState.AddModelError(nameof(form.CardNumber), "Please enter your card number.");
@@ -106,10 +117,29 @@ public sealed class BookingController : Controller
             else
             {
                 var cleanCard = new string(form.CardNumber.Where(char.IsDigit).ToArray());
-                if (cleanCard.Length < 16)
+                if (cleanCard.Length != 16)
                 {
                     ModelState.AddModelError(nameof(form.CardNumber), "Card number must be 16 digits (demo card: 4242 4242 4242 4242).");
                 }
+            }
+
+            if (string.IsNullOrWhiteSpace(form.CardExpiry) ||
+                !DateTime.TryParseExact(
+                    $"01/{form.CardExpiry}",
+                    "dd/MM/yy",
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.None,
+                    out var expiry) ||
+                expiry < new DateTime(DateTime.UtcNow.Year, DateTime.UtcNow.Month, 1))
+            {
+                ModelState.AddModelError(nameof(form.CardExpiry), "Enter a valid future expiry date (MM/YY).");
+            }
+
+            if (string.IsNullOrWhiteSpace(form.CardCvv) ||
+                form.CardCvv.Length is < 3 or > 4 ||
+                form.CardCvv.Any(c => !char.IsDigit(c)))
+            {
+                ModelState.AddModelError(nameof(form.CardCvv), "CVV must contain 3 or 4 digits.");
             }
         }
 
@@ -301,7 +331,7 @@ public sealed class BookingController : Controller
         var patientId = _currentUser.RequireUserId();
         var profile = await _patientProfileService.GetAsync(patientId, cancellationToken);
         var addresses = profile?.Addresses ?? Array.Empty<PatientAddressItemDto>();
-        var recipients = profile?.CareRecipients ?? Array.Empty<Zyara.Services.Features.Patients.Dtos.CareRecipientDto>();
+        var recipients = profile?.CareRecipients ?? Array.Empty<CareRecipientDto>();
 
         return new BookAppointmentDto
         {
@@ -321,6 +351,4 @@ public sealed class BookingController : Controller
         };
     }
 }
-
-
 

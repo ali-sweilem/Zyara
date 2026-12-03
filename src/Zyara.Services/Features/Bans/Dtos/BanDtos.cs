@@ -1,6 +1,6 @@
 using Zyara.Domain.Enums;
 
-namespace Zyara.Services.Features.Bans;
+namespace Zyara.Services.Features.Bans.Dtos;
 
 public sealed class ProviderBanStatusDto
 {

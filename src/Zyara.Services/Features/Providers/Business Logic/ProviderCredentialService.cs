@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Zyara.Domain.Entities;
-using Zyara.Repositories.Data;
+using Zyara.Repositories.Data.Repositories;
 using Zyara.Services.Features.Providers.Dtos;
 using Zyara.Services.Features.Providers.Interfaces;
 
@@ -12,17 +12,23 @@ namespace Zyara.Services.Features.Providers
         private static readonly string[] AllowedExtensions = { ".pdf", ".jpg", ".jpeg", ".png" };
         private const long MaxSize = 5 * 1024 * 1024; // 5 MB
 
-        private readonly ZyaraDbContext DB;
+        private readonly IRepository<Provider> _providerRepo;
+        private readonly IRepository<ProviderCredential> _credentialRepo;
         private readonly IWebHostEnvironment _env;
+        private readonly IUnitOfWork _unitOfWork;
         private readonly IProviderVerficationService _verification;
 
         public ProviderCredentialService(
-            ZyaraDbContext DB,
+            IRepository<Provider> providerRepo,
+            IRepository<ProviderCredential> credentialRepo,
             IWebHostEnvironment env,
+            IUnitOfWork unitOfWork,
             IProviderVerficationService verification)
         {
-            this.DB = DB;
+            _providerRepo = providerRepo;
+            _credentialRepo = credentialRepo;
             _env = env;
+            _unitOfWork = unitOfWork;
             _verification = verification;
         }
 
@@ -33,14 +39,14 @@ namespace Zyara.Services.Features.Providers
 
         public Task<ProviderCredential?> GetCredentialAsync(int id)
         {
-            return DB.ProviderCredentials
+            return _credentialRepo.Query()
                 .AsNoTracking()
                 .FirstOrDefaultAsync(c => c.Id == id);
         }
 
         public async Task<List<ProviderCredentialDto>> GetMyCredentialsAsync(int providerId)
         {
-            return await DB.ProviderCredentials
+            return await _credentialRepo.Query()
                 .AsNoTracking()
                 .Where(c => c.ProviderID == providerId)
                 .OrderByDescending(c => c.Id)
@@ -55,7 +61,7 @@ namespace Zyara.Services.Features.Providers
 
         public async Task<CredentialResultDto> UploadAsync(int providerId, UploadCredentialDto dto)
         {
-            var providerExists = await DB.Providers.AnyAsync(p => p.Id == providerId);
+            var providerExists = await _providerRepo.Query().AnyAsync(p => p.Id == providerId);
             if (!providerExists)
                 return CredentialResultDto.Fail("Provider not found.");
 
@@ -79,14 +85,14 @@ namespace Zyara.Services.Features.Providers
                 await file.CopyToAsync(stream);
             }
 
-            DB.ProviderCredentials.Add(new ProviderCredential
+            _credentialRepo.Add(new ProviderCredential
             {
                 ProviderID = providerId,
                 DocumentType = dto.DocumentType.Trim(),
                 FileUrl = storedName          // only the stored name, not a public URL
             });
 
-            await DB.SaveChangesAsync();
+            await _unitOfWork.SaveChangesAsync();
 
             // Changing credentials => needs a new review
             await _verification.ResetToPendingAsync(providerId);
@@ -96,7 +102,7 @@ namespace Zyara.Services.Features.Providers
 
         public async Task<CredentialFileDto?> GetFileAsync(int credentialId)
         {
-            var credential = await DB.ProviderCredentials
+            var credential = await _credentialRepo.Query()
                 .AsNoTracking()
                 .FirstOrDefaultAsync(c => c.Id == credentialId);
 

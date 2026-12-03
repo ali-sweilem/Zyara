@@ -3,6 +3,7 @@ using System.Threading.Tasks;
 using Microsoft.AspNetCore.Mvc;
 using Zyara.Domain.Enums;
 using Zyara.Services.Features.Administration.Interfaces;
+using Zyara.Services.Features.Administration.Dtos;
 
 namespace Zyara.Web.Areas.Admin.Controllers
 {
@@ -33,18 +34,30 @@ namespace Zyara.Web.Areas.Admin.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Create(string? name, string? description, ServiceType type, CancellationToken cancellationToken)
+        public async Task<IActionResult> Create(ServiceInputDto dto, CancellationToken cancellationToken)
         {
-            var result = await _services.CreateServiceAsync(name, description, type, cancellationToken);
+            if (!ModelState.IsValid)
+            {
+                TempData["Error"] = "Please enter valid service details.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            var result = await _services.CreateServiceAsync(dto.Name, dto.Description, dto.Type, cancellationToken);
             TempData[result.Succeeded ? "Success" : "Error"] = result.Succeeded ? "Service added to the catalog." : result.Error;
             return RedirectToAction(nameof(Index));
         }
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Update(int id, string? name, string? description, ServiceType type, CancellationToken cancellationToken)
+        public async Task<IActionResult> Update(int id, ServiceInputDto dto, CancellationToken cancellationToken)
         {
-            var result = await _services.UpdateServiceAsync(id, name, description, type, cancellationToken);
+            if (!ModelState.IsValid)
+            {
+                TempData["Error"] = "Please enter valid service details.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            var result = await _services.UpdateServiceAsync(id, dto.Name, dto.Description, dto.Type, cancellationToken);
             TempData[result.Succeeded ? "Success" : "Error"] = result.Succeeded ? "Service updated." : result.Error;
             return RedirectToAction(nameof(Index));
         }

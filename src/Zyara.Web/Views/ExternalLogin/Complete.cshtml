@@ -16,7 +16,7 @@
                     <small><i class="bi bi-info-circle me-1"></i> Google sign-up creates a Patient account. Doctor or Nurse accounts need credentials review, so use the Register page for those.</small>
                 </div>
 
-                <form asp-action="Complete" method="post" novalidate>
+                <form asp-action="Complete" method="post">
                     <input type="hidden" asp-for="ReturnUrl" />
                     <div asp-validation-summary="ModelOnly" class="text-danger mb-3" role="alert"></div>
 

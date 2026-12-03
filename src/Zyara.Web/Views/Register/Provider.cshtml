@@ -12,7 +12,7 @@
                 Already registered? <a href="/Account/Login">Sign in</a>
             </p>
 
-            <form asp-action="Provider" method="post" novalidate>
+            <form asp-action="Provider" method="post">
                 <div asp-validation-summary="ModelOnly" class="alert alert-danger border-0 rounded-4"></div>
 
                 <div class="row g-3 mb-3">
@@ -108,7 +108,11 @@
         (function () {
             var type = document.getElementById('ProviderType');
             var group = document.getElementById('licenseGroup');
-            function sync() { group.style.display = type.value === 'Doctor' ? '' : 'none'; }
+            function sync() {
+                var isDoctor = type.value === 'Doctor';
+                group.style.display = isDoctor ? '' : 'none';
+                document.getElementById('LicenseNumber').required = isDoctor;
+            }
             type.addEventListener('change', sync);
             sync();
         })();

@@ -6,9 +6,10 @@ using System.Linq.Expressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
+using Zyara.Domain.Entities;
 using Zyara.Domain.Enums;
 using Zyara.Domain.Rules;
-using Zyara.Repositories.Data;
+using Zyara.Repositories.Data.Repositories;
 using Zyara.Services.Features.Providers.Dtos;
 using Zyara.Services.Features.Providers.Interfaces;
 
@@ -19,12 +20,12 @@ namespace Zyara.Services.Features.Providers
         private const double BayesianM = 5.0;
         private const double BayesianC = 4.0;
 
-        private readonly ZyaraDbContext _db;
+        private readonly IRepository<Provider> _providerRepo;
         private readonly TimeProvider _timeProvider;
 
-        public ProviderSearchService(ZyaraDbContext db, TimeProvider timeProvider)
+        public ProviderSearchService(IRepository<Provider> providerRepo, TimeProvider timeProvider)
         {
-            _db = db;
+            _providerRepo = providerRepo;
             _timeProvider = timeProvider;
         }
 
@@ -37,7 +38,7 @@ namespace Zyara.Services.Features.Providers
             var nowTime = egyptNow.TimeOfDay;
 
             // Base query: Only verified and active providers (Doctors and Nurses)
-            var baseQuery = _db.Providers
+            var baseQuery = _providerRepo.Query()
                 .AsNoTracking()
                 .PubliclyVisible();
 
@@ -292,7 +293,7 @@ namespace Zyara.Services.Features.Providers
             IReadOnlyList<ProviderCardDto> items, double lat, double lng, CancellationToken cancellationToken)
         {
             var ids = items.Select(i => i.Id).ToList();
-            var coords = await _db.Providers
+            var coords = await _providerRepo.Query()
                 .AsNoTracking()
                 .Where(p => ids.Contains(p.Id))
                 .Select(p => new { p.Id, p.BaseLatitude, p.BaseLongitude })
@@ -312,7 +313,7 @@ namespace Zyara.Services.Features.Providers
 
         public async Task<IReadOnlyList<string>> GetSpecialtiesAsync(UserRole providerType, CancellationToken cancellationToken = default)
         {
-            return await _db.Providers
+            return await _providerRepo.Query()
                 .AsNoTracking()
                 .PubliclyVisible()
                 .Where(p => p.Role == providerType)
@@ -326,7 +327,7 @@ namespace Zyara.Services.Features.Providers
 
         public async Task<IReadOnlyList<string>> GetCitiesAsync(UserRole providerType, CancellationToken cancellationToken = default)
         {
-            return await _db.Providers
+            return await _providerRepo.Query()
                 .AsNoTracking()
                 .PubliclyVisible()
                 .Where(p => p.Role == providerType)

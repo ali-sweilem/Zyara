@@ -95,6 +95,12 @@ public sealed class ProvidersController : Controller
         }
         if (model.PhotoFile is { Length: > 0 })
         {
+            if (model.PhotoFile.Length > 5 * 1024 * 1024)
+            {
+                ModelState.AddModelError(nameof(model.PhotoFile), "Profile images must be 5 MB or smaller.");
+                return View(model);
+            }
+
             var ext = GetImageExtension(model.PhotoFile);
             if (ext is null)
             {
@@ -141,6 +147,5 @@ public sealed class ProvidersController : Controller
     }
 
 }
-
 
 

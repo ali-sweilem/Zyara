@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using Zyara.Domain.Entities;
 using Zyara.Domain.Enums;
 using Zyara.Services.Common;
-using Zyara.Repositories.Data;
 using Zyara.Repositories.Data.Repositories;
 using Zyara.Services.Features.Administration.Dtos;
 using Zyara.Services.Features.Administration.Interfaces;
@@ -12,18 +12,18 @@ namespace Zyara.Services.Features.Administration
 {
     public class AdminProviderReviewService : IAdminProviderReviewService
     {
-        private readonly ZyaraDbContext _db;
+        private readonly IRepository<Provider> _providerRepo;
         private readonly IProviderCredentialService _credentials;
         private readonly INotificationService _notifications;
         private readonly IUnitOfWork _unitOfWork;
 
         public AdminProviderReviewService(
-            ZyaraDbContext db,
+            IRepository<Provider> providerRepo,
             IProviderCredentialService credentials,
             INotificationService notifications,
             IUnitOfWork unitOfWork)
         {
-            _db = db;
+            _providerRepo = providerRepo;
             _credentials = credentials;
             _notifications = notifications;
             _unitOfWork = unitOfWork;
@@ -33,7 +33,7 @@ namespace Zyara.Services.Features.Administration
             VerificationStatus? status = VerificationStatus.Pending,
             CancellationToken cancellationToken = default)
         {
-            var query = _db.Providers.AsNoTracking();
+            var query = _providerRepo.Query().AsNoTracking();
 
             if (status.HasValue)
             {
@@ -71,7 +71,7 @@ namespace Zyara.Services.Features.Administration
             int adminId,
             CancellationToken cancellationToken = default)
         {
-            var provider = await _db.Providers.FirstOrDefaultAsync(p => p.Id == providerId, cancellationToken);
+            var provider = await _providerRepo.FirstOrDefaultAsync(p => p.Id == providerId, cancellationToken);
             if (provider is null)
                 return ServiceResult.Fail("Provider not found.");
 

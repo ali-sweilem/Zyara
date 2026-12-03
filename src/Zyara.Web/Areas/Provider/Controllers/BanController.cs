@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
-using Zyara.Services.Features.Bans;
+using Zyara.Services.Features.Bans.Interfaces;
+using Zyara.Services.Features.Bans.Dtos;
 using Zyara.Services.Features.Identity.Interfaces;
 
 namespace Zyara.Web.Areas.Provider.Controllers
@@ -27,9 +28,17 @@ namespace Zyara.Web.Areas.Provider.Controllers
         // POST /Provider/Ban/Appeal
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Appeal(string? message, CancellationToken cancellationToken)
+        public async Task<IActionResult> Appeal(BanAppealInputDto dto, CancellationToken cancellationToken)
         {
-            var result = await _bans.SubmitAppealAsync(_currentUser.RequireUserId(), message, cancellationToken);
+            if (!ModelState.IsValid)
+            {
+                TempData["Error"] = ModelState.Values.SelectMany(v => v.Errors)
+                    .Select(e => e.ErrorMessage).FirstOrDefault(m => !string.IsNullOrWhiteSpace(m))
+                    ?? "Please check your excuse.";
+                return RedirectToAction(nameof(Index));
+            }
+
+            var result = await _bans.SubmitAppealAsync(_currentUser.RequireUserId(), dto.Message, cancellationToken);
             if (result.Succeeded) TempData["Message"] = "Your excuse was sent to the admin.";
             else TempData["Error"] = result.Error;
 

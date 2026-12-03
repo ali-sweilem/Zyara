@@ -39,6 +39,14 @@ namespace Zyara.Web.Areas.Provider.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> SavePrescription(SavePrescriptionDto dto, CancellationToken cancellationToken)
         {
+            if (!ModelState.IsValid)
+            {
+                TempData["Error"] = ModelState.Values.SelectMany(v => v.Errors)
+                    .Select(e => e.ErrorMessage).FirstOrDefault(m => !string.IsNullOrWhiteSpace(m))
+                    ?? "Please check the prescription.";
+                return RedirectToAction(nameof(Edit), new { bookingId = dto.BookingId });
+            }
+
             var result = await _records.SavePrescriptionAsync(_currentUser.RequireUserId(), dto, cancellationToken);
             Flash(result.Succeeded, "Prescription saved.", result.Error);
             return RedirectToAction(nameof(Edit), new { bookingId = dto.BookingId });
@@ -49,6 +57,14 @@ namespace Zyara.Web.Areas.Provider.Controllers
         [ValidateAntiForgeryToken]
         public async Task<IActionResult> SaveNote(SaveServiceNoteDto dto, CancellationToken cancellationToken)
         {
+            if (!ModelState.IsValid)
+            {
+                TempData["Error"] = ModelState.Values.SelectMany(v => v.Errors)
+                    .Select(e => e.ErrorMessage).FirstOrDefault(m => !string.IsNullOrWhiteSpace(m))
+                    ?? "Please check the note.";
+                return RedirectToAction(nameof(Edit), new { bookingId = dto.BookingId });
+            }
+
             var result = await _records.SaveNoteAsync(_currentUser.RequireUserId(), dto, cancellationToken);
             Flash(result.Succeeded, "Note saved.", result.Error);
             return RedirectToAction(nameof(Edit), new { bookingId = dto.BookingId });

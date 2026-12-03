@@ -27,7 +27,8 @@ public abstract class RegisterBaseDto
 
     [Required(ErrorMessage = "Password is required.")]
     [DataType(DataType.Password)]
-    [StringLength(100)]
+    [StringLength(100, MinimumLength = 8, ErrorMessage = "Password must be between 8 and 100 characters.")]
+    [RegularExpression(@"^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$", ErrorMessage = "Password must contain an uppercase letter, a lowercase letter, and a digit.")]
     public string Password { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Please confirm your password.")]

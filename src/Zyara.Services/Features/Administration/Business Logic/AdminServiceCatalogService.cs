@@ -6,7 +6,6 @@ using System.Threading.Tasks;
 using Microsoft.EntityFrameworkCore;
 using Zyara.Domain.Entities;
 using Zyara.Domain.Enums;
-using Zyara.Repositories.Data;
 using Zyara.Repositories.Data.Repositories;
 using Zyara.Services.Common;
 using Zyara.Services.Features.Administration.Dtos;
@@ -16,18 +15,18 @@ namespace Zyara.Services.Features.Administration
 {
     public class AdminServiceCatalogService : IAdminServiceCatalogService
     {
-        private readonly ZyaraDbContext _db;
+        private readonly IRepository<Service> _serviceRepo;
         private readonly IUnitOfWork _unitOfWork;
 
-        public AdminServiceCatalogService(ZyaraDbContext db, IUnitOfWork unitOfWork)
+        public AdminServiceCatalogService(IRepository<Service> serviceRepo, IUnitOfWork unitOfWork)
         {
-            _db = db;
+            _serviceRepo = serviceRepo;
             _unitOfWork = unitOfWork;
         }
 
         public async Task<IReadOnlyList<ServiceItemDto>> GetServicesAsync(CancellationToken cancellationToken = default)
         {
-            return await _db.Services
+            return await _serviceRepo.Query()
                 .AsNoTracking()
                 .OrderBy(s => s.Type)
                 .ThenBy(s => s.Name)
@@ -44,7 +43,7 @@ namespace Zyara.Services.Features.Administration
 
         public async Task<bool> ToggleServiceAsync(int id, CancellationToken cancellationToken = default)
         {
-            var service = await _db.Services.FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
+            var service = await _serviceRepo.FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
             if (service is null)
             {
                 return false;
@@ -71,11 +70,11 @@ namespace Zyara.Services.Features.Administration
             if (!Enum.IsDefined(type))
                 return ServiceResult.Fail("Choose a valid service type.");
 
-            var exists = await _db.Services.AnyAsync(s => s.Name == name, cancellationToken);
+            var exists = await _serviceRepo.Query().AnyAsync(s => s.Name == name, cancellationToken);
             if (exists)
                 return ServiceResult.Fail("A service with this name already exists.");
 
-            _db.Services.Add(new Service { Name = name, Description = description, Type = type, IsActive = true });
+            _serviceRepo.Add(new Service { Name = name, Description = description, Type = type, IsActive = true });
             await _unitOfWork.ExecuteInTransactionAsync(
                 ct => _unitOfWork.SaveChangesAsync(ct), cancellationToken);
 
@@ -85,7 +84,7 @@ namespace Zyara.Services.Features.Administration
         public async Task<ServiceResult> UpdateServiceAsync(
             int id, string? name, string? description, ServiceType type, CancellationToken cancellationToken = default)
         {
-            var service = await _db.Services.FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
+            var service = await _serviceRepo.FirstOrDefaultAsync(s => s.Id == id, cancellationToken);
             if (service is null)
                 return ServiceResult.Fail("Service not found.");
 
@@ -101,7 +100,7 @@ namespace Zyara.Services.Features.Administration
             if (!Enum.IsDefined(type))
                 return ServiceResult.Fail("Choose a valid service type.");
 
-            var duplicate = await _db.Services.AnyAsync(s => s.Name == name && s.Id != id, cancellationToken);
+            var duplicate = await _serviceRepo.Query().AnyAsync(s => s.Name == name && s.Id != id, cancellationToken);
             if (duplicate)
                 return ServiceResult.Fail("Another service with this name already exists.");
 

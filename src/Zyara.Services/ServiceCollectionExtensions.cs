@@ -15,7 +15,6 @@ using Zyara.Services.Features.MedicalRecords;
 using Zyara.Services.Features.MedicalRecords.Interfaces;
 using Zyara.Services.Features.Notifications;
 using Zyara.Services.Features.Notifications.Interfaces;
-using Zyara.Services.Features.Patients;
 using Zyara.Services.Features.Wallet;
 using Zyara.Services.Features.Wallet.Interfaces;
 using Zyara.Services.Features.Payments;
@@ -25,6 +24,9 @@ using Zyara.Services.Features.Providers.Interfaces;
 using Zyara.Services.Features.Reviews;
 using Zyara.Services.Features.Reviews.Interfaces;
 using Zyara.Services.Jobs;
+using Zyara.Services.Features.Bans.Interfaces;
+using Zyara.Services.Features.Patients;
+using Zyara.Services.Features.Cancellations.Interfaces;
 
 namespace Zyara.Services;
 
@@ -42,6 +44,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<IProviderDetailsService, ProviderDetailsService>();
         services.AddScoped<IProviderVerficationService, ProviderVerificationService>();
         services.AddScoped<IProviderCredentialService, ProviderCredentialService>();
+        services.AddScoped<IProviderDashboardService, ProviderDashboardService>();
         services.AddScoped<IProviderServiceCatalogService, ProviderServiceCatalogService>();
         services.AddScoped<IWeeklyScheduleService, WeeklyScheduleService>();
         services.AddHostedService<WeeklySlotGeneratorJob>();   // keeps the next 4 weeks of weekly slots ready

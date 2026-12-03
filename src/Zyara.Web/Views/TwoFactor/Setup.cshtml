@@ -19,7 +19,7 @@
             </div>
             <p class="text-center small text-muted mb-4">Can't scan? Enter this key manually:<br /><code class="fs-6">@Model.SharedKey</code></p>
 
-            <form asp-action="Setup" method="post" novalidate>
+            <form asp-action="Setup" method="post">
                 <div asp-validation-summary="ModelOnly" class="alert alert-danger border-0 rounded-4"></div>
                 <input type="hidden" asp-for="SharedKey" />
                 <input type="hidden" asp-for="QrCodeBase64" />

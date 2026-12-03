@@ -9,7 +9,7 @@ using Zyara.Domain.Entities;
 using Zyara.Domain.Enums;
 using Zyara.Domain.Rules;
 using Zyara.Services.Common;
-using Zyara.Repositories.Data;
+using Zyara.Repositories.Data.Repositories;
 using Zyara.Services.Features.Bookings.Dtos;
 using Zyara.Services.Features.Cancellations;
 using Zyara.Services.Features.Bookings.Interfaces;
@@ -19,12 +19,38 @@ namespace Zyara.Services.Features.Bookings;
 
 public sealed class BookingService : IBookingService
 {
-    private readonly ZyaraDbContext _db;
+    private readonly IRepository<Booking> _bookingRepo;
+    private readonly IRepository<TimeSlot> _slotRepo;
+    private readonly IRepository<Provider> _providerRepo;
+    private readonly IRepository<Patient> _patientRepo;
+    private readonly IRepository<CareRecipient> _careRecipientRepo;
+    private readonly IRepository<ProviderService> _providerServiceRepo;
+    private readonly IRepository<Address> _addressRepo;
+    private readonly IRepository<PlatformSettings> _settingsRepo;
+    private readonly IUnitOfWork _unitOfWork;
     private readonly TimeProvider _timeProvider;
 
-    public BookingService(ZyaraDbContext db, TimeProvider timeProvider)
+    public BookingService(
+        IRepository<Booking> bookingRepo,
+        IRepository<TimeSlot> slotRepo,
+        IRepository<Provider> providerRepo,
+        IRepository<Patient> patientRepo,
+        IRepository<CareRecipient> careRecipientRepo,
+        IRepository<ProviderService> providerServiceRepo,
+        IRepository<Address> addressRepo,
+        IRepository<PlatformSettings> settingsRepo,
+        IUnitOfWork unitOfWork,
+        TimeProvider timeProvider)
     {
-        _db = db;
+        _bookingRepo = bookingRepo;
+        _slotRepo = slotRepo;
+        _providerRepo = providerRepo;
+        _patientRepo = patientRepo;
+        _careRecipientRepo = careRecipientRepo;
+        _providerServiceRepo = providerServiceRepo;
+        _addressRepo = addressRepo;
+        _settingsRepo = settingsRepo;
+        _unitOfWork = unitOfWork;
         _timeProvider = timeProvider;
     }
 
@@ -32,7 +58,7 @@ public sealed class BookingService : IBookingService
         int bookingId,
         CancellationToken cancellationToken = default)
     {
-        return _db.Bookings
+        return _bookingRepo.Query()
             .AsNoTracking()
             .FirstOrDefaultAsync(b => b.Id == bookingId, cancellationToken);
     }
@@ -49,7 +75,7 @@ public sealed class BookingService : IBookingService
         var today = egyptNow.Date;
         var nowTime = egyptNow.TimeOfDay;
 
-        return await _db.TimeSlots
+        return await _slotRepo.Query()
             .AsNoTracking()
             .Where(ts =>
                 ts.ProviderId == providerId &&
@@ -69,7 +95,7 @@ public sealed class BookingService : IBookingService
     }
 
     public Task<decimal> GetOutstandingPenaltyAsync(int patientId, CancellationToken cancellationToken = default) =>
-        PatientPenaltyDebt.GetAsync(_db, patientId, cancellationToken);
+        PatientPenaltyDebt.GetAsync(_bookingRepo, patientId, cancellationToken);
 
     // ─────────────────────────────────────────────────────────────────
     // CreateBookingAsync
@@ -80,7 +106,7 @@ public sealed class BookingService : IBookingService
         CancellationToken cancellationToken = default)
     {
         // --- 1. Validate provider exists and is publicly visible ------------------
-        var providerExists = await _db.Providers
+        var providerExists = await _providerRepo.Query()
             .AsNoTracking()
             .PubliclyVisible()
             .AnyAsync(p => p.Id == dto.ProviderId, cancellationToken);
@@ -91,7 +117,7 @@ public sealed class BookingService : IBookingService
         }
 
         // --- 2. Validate patient exists -------------------------------------------
-        var patientExists = await _db.Patients
+        var patientExists = await _patientRepo.Query()
             .AsNoTracking()
             .AnyAsync(p => p.Id == dto.PatientId, cancellationToken);
 
@@ -101,7 +127,7 @@ public sealed class BookingService : IBookingService
         }
 
         // --- 2b. Validate care recipient belongs to this patient ------------------
-        var careRecipientExists = await _db.CareRecipients
+        var careRecipientExists = await _careRecipientRepo.Query()
             .AsNoTracking()
             .AnyAsync(c => c.Id == dto.SelectedCareRecipientId
                         && c.PatientId == dto.PatientId
@@ -113,7 +139,7 @@ public sealed class BookingService : IBookingService
         }
 
         // --- 3. Load the chosen time slot with a tracking query (we will update it) -
-        var slot = await _db.TimeSlots
+        var slot = await _slotRepo.Query()
             .FirstOrDefaultAsync(ts =>
                 ts.Id == dto.TimeSlotId &&
                 ts.ProviderId == dto.ProviderId,
@@ -139,7 +165,7 @@ public sealed class BookingService : IBookingService
         }
 
         // --- 6. Validate the chosen ProviderService belongs to this provider ------
-        var providerService = await _db.ProviderServices
+        var providerService = await _providerServiceRepo.Query()
             .AsNoTracking()
             .Include(ps => ps.Service)
             .FirstOrDefaultAsync(ps =>
@@ -164,7 +190,7 @@ public sealed class BookingService : IBookingService
             if (dto.SelectedAddressId is > 0)
             {
                 // Only the patient's OWN saved addresses (never trust an id from the form).
-                var saved = await _db.Addresses
+                var saved = await _addressRepo.Query()
                     .AsNoTracking()
                     .FirstOrDefaultAsync(a => a.Id == dto.SelectedAddressId.Value && a.PatientId == dto.PatientId, cancellationToken);
 
@@ -190,7 +216,7 @@ public sealed class BookingService : IBookingService
         }
 
         // --- 7. Load platform settings for commission calculation -----------------
-        var settings = await _db.PlatformSettings
+        var settings = await _settingsRepo.Query()
             .AsNoTracking()
             .FirstOrDefaultAsync(cancellationToken)
             ?? new PlatformSettings(); // fallback to defaults if none seeded
@@ -201,7 +227,7 @@ public sealed class BookingService : IBookingService
 
         // The patient pays exactly the service price (+ any cancellation fee he still owes).
         // The platform commission is deducted from the provider's share, never added on top.
-        var penalty = await PatientPenaltyDebt.GetAsync(_db, dto.PatientId, cancellationToken);
+        var penalty = await PatientPenaltyDebt.GetAsync(_bookingRepo, dto.PatientId, cancellationToken);
         var totalPrice = providerService.Fee + penalty;
 
         // --- 8. Create the booking and mark the slot as Booked in a single SaveChanges ---
@@ -225,11 +251,11 @@ public sealed class BookingService : IBookingService
 
         slot.Status = TimeSlotStatus.Booked;
 
-        _db.Bookings.Add(booking);
+        _bookingRepo.Add(booking);
 
         try
         {
-            await _db.SaveChangesAsync(cancellationToken);
+            await _unitOfWork.SaveChangesAsync(cancellationToken);
         }
         catch (DbUpdateException ex)
             when (ex.InnerException is SqlException { Number: 2601 or 2627 })

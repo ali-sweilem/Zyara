@@ -1,6 +1,6 @@
 using Zyara.Services.Features.Bookings.Dtos;
 
-namespace Zyara.Services.Features.Cancellations;
+namespace Zyara.Services.Features.Cancellations.Dtos;
 
 /// <param name="Message">What to tell the person who cancelled.</param>
 /// <param name="Fee">The late-cancellation fee that was charged (0 = none).</param>

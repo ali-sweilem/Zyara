@@ -32,6 +32,7 @@ public sealed class BookAppointmentDto
     // Patient Addresses for Visit
     public IReadOnlyList<PatientAddressItemDto> PatientAddresses { get; set; } = [];
     public int? SelectedAddressId { get; set; }
+    [StringLength(500, ErrorMessage = "Custom address cannot exceed 500 characters.")]
     public string? CustomAddress { get; set; }
 
     // ── Care recipient (who the visit is for) ──
@@ -46,19 +47,23 @@ public sealed class BookAppointmentDto
     public decimal OutstandingPenalty { get; set; }
 
     // Payment Selection
+    [RegularExpression("^(Cash|Card)$", ErrorMessage = "Choose a valid payment method.")]
     public string PaymentMethod { get; set; } = "Cash"; // "Cash" or "Card"
 
     // Card Details (when PaymentMethod == "Card")
     [Display(Name = "Cardholder Name")]
+    [StringLength(100, ErrorMessage = "Cardholder name cannot exceed 100 characters.")]
     public string? CardHolderName { get; set; }
 
     [Display(Name = "Card Number")]
+    [StringLength(25, ErrorMessage = "Card number is too long.")]
     public string? CardNumber { get; set; }
 
     [Display(Name = "Expiry Date (MM/YY)")]
+    [RegularExpression(@"^(0[1-9]|1[0-2])\/\d{2}$", ErrorMessage = "Use expiry format MM/YY.")]
     public string? CardExpiry { get; set; }
 
     [Display(Name = "CVV")]
+    [RegularExpression(@"^\d{3,4}$", ErrorMessage = "CVV must contain 3 or 4 digits.")]
     public string? CardCvv { get; set; }
 }
-

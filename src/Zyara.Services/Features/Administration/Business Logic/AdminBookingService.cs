@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
+using Zyara.Domain.Entities;
 using Zyara.Domain.Enums;
 using Zyara.Services.Common;
-using Zyara.Repositories.Data;
 using Zyara.Repositories.Data.Repositories;
 using Zyara.Services.Features.Administration.Dtos;
 using Zyara.Services.Features.Administration.Interfaces;
@@ -11,16 +11,16 @@ namespace Zyara.Services.Features.Administration
 {
     public class AdminBookingService : IAdminBookingService
     {
-        private readonly ZyaraDbContext _db;
+        private readonly IRepository<Booking> _bookingRepo;
         private readonly INotificationService _notifications;
         private readonly IUnitOfWork _unitOfWork;
 
         public AdminBookingService(
-            ZyaraDbContext db,
+            IRepository<Booking> bookingRepo,
             INotificationService notifications,
             IUnitOfWork unitOfWork)
         {
-            _db = db;
+            _bookingRepo = bookingRepo;
             _notifications = notifications;
             _unitOfWork = unitOfWork;
         }
@@ -32,7 +32,7 @@ namespace Zyara.Services.Features.Administration
             int pageSize = 10,
             CancellationToken cancellationToken = default)
         {
-            var query = _db.Bookings.AsNoTracking();
+            var query = _bookingRepo.Query().AsNoTracking();
 
             if (status.HasValue)
                 query = query.Where(b => b.Status == status.Value);
@@ -80,7 +80,7 @@ namespace Zyara.Services.Features.Administration
 
         public async Task<ServiceResult> CancelBookingAsync(int bookingId, CancellationToken cancellationToken = default)
         {
-            var booking = await _db.Bookings
+            var booking = await _bookingRepo.Query()
                 .Include(b => b.TimeSlot)
                 .FirstOrDefaultAsync(b => b.Id == bookingId, cancellationToken);
 

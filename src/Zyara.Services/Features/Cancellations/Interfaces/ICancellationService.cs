@@ -1,6 +1,7 @@
 using Zyara.Services.Common;
+using Zyara.Services.Features.Cancellations.Dtos;
 
-namespace Zyara.Services.Features.Cancellations;
+namespace Zyara.Services.Features.Cancellations.Interfaces;
 
 /// <summary>
 /// Cancelling and rescheduling bookings.

@@ -49,9 +49,11 @@ public sealed class AddCareRecipientDto
     [StringLength(100, ErrorMessage = "Full name cannot exceed 100 characters.")]
     public string? FullName { get; set; }
 
+    [Phone(ErrorMessage = "Enter a valid phone number.")]
     [StringLength(20, ErrorMessage = "Phone number cannot exceed 20 characters.")]
     public string? PhoneNumber { get; set; }
 
+    [DataType(DataType.Date)]
     public DateOnly? DateOfBirth { get; set; }
 
     public Gender? Gender { get; set; }
@@ -84,9 +86,11 @@ public sealed class EditCareRecipientDto
     [StringLength(100, ErrorMessage = "Full name cannot exceed 100 characters.")]
     public string? FullName { get; set; }
 
+    [Phone(ErrorMessage = "Enter a valid phone number.")]
     [StringLength(20, ErrorMessage = "Phone number cannot exceed 20 characters.")]
     public string? PhoneNumber { get; set; }
 
+    [DataType(DataType.Date)]
     public DateOnly? DateOfBirth { get; set; }
 
     public Gender? Gender { get; set; }
@@ -109,4 +113,3 @@ public sealed class EditCareRecipientDto
     [StringLength(1000, ErrorMessage = "Notes cannot exceed 1000 characters.")]
     public string? Notes { get; set; }
 }
-
