@@ -1,144 +1,156 @@
 # Zyara - زيـارة
 
-![Status](https://img.shields.io/badge/status-in%20development-yellow)
 ![.NET](https://img.shields.io/badge/.NET-10-512BD4)
-![Architecture](https://img.shields.io/badge/architecture-layered%20monolith-blue)
+![ASP.NET Core MVC](https://img.shields.io/badge/ASP.NET%20Core-MVC-5C2D91)
+![EF Core](https://img.shields.io/badge/EF%20Core-10-blue)
+![SQL Server](https://img.shields.io/badge/SQL%20Server-LocalDB%20%2F%20Express-CC2927)
 ![DEPI](https://img.shields.io/badge/DEPI-graduation%20project-blue)
 
-**A web platform for booking verified doctors and nurses for home visits.**
+**A web platform for booking verified doctors and nurses for home visits in Egypt.**
 
-Patients browse verified providers, pick a service and an arrival window, and book a home visit.
-Providers set their own prices and manage their requests. Payment is made in cash at the visit,
-and the platform charges the provider a 15% commission on completed visits.
-
-> **Status:** In development. This is the graduation project of a six-member team in the
-> **Digital Egypt Pioneers Initiative (DEPI)**.
-> The foundation (solution structure, database context, first domain rule and tests) is in place.
-> Features are being built slice by slice (see the [Roadmap](#roadmap)).
+Patients search verified providers, choose a service and a time slot, and book a visit for themselves or a family
+member. Providers set their own prices and schedule, accept or reject requests, run the visit, and keep their own wallet.
+Admins verify providers and manage the catalog, fees and bookings. The platform earns a commission on every visit.
 
 ---
 
 ## Table of Contents
 
-- [Planned Features](#planned-features)
-- [Business Rules](#business-rules)
+- [The problem](#the-problem)
+- [Features](#features)
+- [Business rules](#business-rules)
+- [Tech stack](#tech-stack)
 - [Architecture](#architecture)
-- [Tech Stack](#tech-stack)
-- [Project Structure](#project-structure)
-- [Getting Started](#getting-started)
-- [Testing](#testing)
-- [Team Workflow](#team-workflow)
-- [Roadmap](#roadmap)
+- [Project structure](#project-structure)
+- [Database](#database)
+- [Requirements](#requirements)
+- [Getting started](#getting-started)
+- [Configuration](#configuration)
+- [Running the tests](#running-the-tests)
+- [Documentation](#documentation)
 - [Team](#team)
 - [License](#license)
 
 ---
 
-## Planned Features
+## The problem
 
-- **Patients:** search verified providers, book a visit in a chosen arrival window, cancel, and rate a completed visit.
-- **Providers:** register and get verified, set prices per service, accept or reject requests, and run the visit.
-- **Admin:** verify providers, handle reports, and review commission records.
-- **Booking lifecycle:** every booking moves through a defined set of statuses with a full history trail.
-- **Commission ledger:** a commission record is created when a visit is completed.
+Getting a doctor or a nurse to the home is still done through phone calls and personal contacts: no way to check that
+the provider is licensed, no clear price, no fixed arrival time, and no protection if either side cancels at the last
+minute. Elderly patients, parents with small children, and people who cannot travel are the most affected.
 
-## Accounts, Security and Payments
+Zyara puts this in one place: **verified providers, transparent prices, fixed time slots, and clear cancellation rules**.
 
-- **Sign in:** email + password (lockout after 5 failed attempts), Google login (patients), forgot / reset password,
-  and email confirmation (in Development the links are printed in the console).
-- **Two-factor authentication (optional):** any signed-in user can turn it on from the **Security** link in the navbar.
-  Scan the QR code with Google/Microsoft Authenticator, type the 6-digit code, and save the 10 recovery codes
-  (shown once, each works once). After that, sign-in asks for a code from the app.
-- **Roles and ownership:** Admin and Provider areas are protected by role; bookings, credentials and visit notes are
-  also checked per owner (another user's id returns 404).
-- **Provider documents** are stored in `src/Zyara.Web/App_Data/PrivateUploads` (outside `wwwroot`, git-ignored) and can
-  only be opened through `ProviderCredentials/Download`, which checks login and ownership.
-- **Pay by card:** patients can pay with a card instead of cash. The default gateway is a **demo** one
-  (`Payment:Provider = Fake`): use the test card `4242 4242 4242 4242`; any other card is declined.
-  The card number is never stored or logged (only brand and last 4 digits). Gateway webhooks are signed
-  (HMAC) and idempotent.
+## Features
 
-## Business Rules
+**Patients**
+- Register (email confirmation required) or sign in with Google; optional two-factor authentication
+- Search verified doctors / nurses by specialty, city, gender, experience, rating, price, availability, and **distance** (GPS)
+- Book a home visit or remote consultation for **themselves or up to 3 care recipients** (with medical details)
+- Pay **cash on arrival** or by **card** (demo gateway); a one-time **OTP** confirms the visit start
+- Cancel or reschedule, rate completed visits, read prescriptions and notes, receive notifications
+
+**Providers (Doctor / Nurse)**
+- Register and upload credentials (PDF/JPG/PNG, private storage) for admin verification
+- Choose services and set **their own price**; manage one-off and **weekly recurring** time slots
+- Accept / reject / start (OTP) / complete bookings; write prescriptions (doctors) and visit notes
+- **Wallet** with a full ledger and withdrawals; ban + appeal flow for repeated same-day cancellations
+
+**Admin**
+- Verify or reject providers (with reason), activate / deactivate users
+- Manage the service catalog, the platform commission, all bookings, and provider ban appeals
+
+**System**
+- Background jobs: expire unanswered requests, mark no-shows, auto-generate weekly slots
+- Role + per-owner authorization, anti-forgery on all forms, lockout, hashed passwords (Identity)
+
+## Business rules
 
 | Rule | Value |
 |---|---|
-| Price | Set by the provider |
-| Payment | Cash at the visit |
-| Commission | 15% of the price, charged to the provider on `Completed` |
-| Arrival windows | 2-hour windows, one booking per provider per window |
-| Minimum lead time | 3 hours before the window |
-| Booking horizon | Up to 14 days ahead |
-| Provider response time | 2 hours, then the request expires |
-| Free cancellation | Until 6 hours before the window |
-| No-show | Marked 30 minutes after the window starts |
+| Price | Set by the provider per service; the server reads it from the database (never from the form) |
+| Commission | `PlatformSettings.CommissionPercentage` (default **15 %**), snapshotted on each booking |
+| Payment | Cash on arrival or card; card money is *authorized* first and *captured* when the visit completes |
+| Slot length | 120 minutes by default, one booking per slot (unique index in the database) |
+| Free cancellation | More than **1 hour** before the visit (or before the provider accepts) |
+| Late cancellation by patient | Fee = booking commission, paid to the provider; unpaid fees are added to the next booking |
+| Provider cancels on the visit day | Fined the booking commission; **2 in one week → 7-day ban** (appealable) |
+| Unanswered request | Expires when the slot starts |
+| No-show | Marked 30 minutes after the slot starts if the visit was not started |
+| Limits | 3 active care recipients, 5 saved addresses, 5 MB per credential file, minimum withdrawal 1 EGP |
 
-**Booking statuses:** `Pending`, `Confirmed`, `InProgress`, `Completed`, `Rejected`, `Expired`, `Cancelled`, `NoShow`.
+**Booking statuses:** `PendingProviderApproval`, `Confirmed`, `ConfirmedCollectionPending`, `Started`, `Completed`,
+`Cancelled`, `Rejected`, `Expired`, `NoShow`.
+
+## Tech stack
+
+| Area | Technology |
+|---|---|
+| Framework | **.NET 10**, **ASP.NET Core MVC** (Razor views, Areas) |
+| Authentication | ASP.NET Core Identity (`IdentityUser<int>`, cookies, roles, lockout, 2FA/TOTP), Google OAuth |
+| Database | **SQL Server** with **Entity Framework Core 10** (code-first migrations, TPH inheritance) |
+| Email | MailKit (SMTP in production, console sender in development) |
+| 2FA QR codes | QRCoder |
+| Front end | Razor, HTML/CSS/JS (no SPA framework) |
+| Tests | xUnit, EF Core SQLite in-memory |
+| Tooling | Git / GitHub with pull requests, `dotnet-ef` |
 
 ## Architecture
 
-Zyara is a **layered monolith with an independent Domain**, inspired by Clean Architecture.
-
-- **Monolith:** one application, one database, deployed as a single unit.
-- **Layered:** the code is split into three projects with a strict dependency direction.
-- **Independent Domain:** the Domain project has no references to any other project or package.
+A **layered monolith with an independent Domain**:
 
 ```
-Zyara.Web  ──►  Zyara.Services  ──►  Zyara.Domain
- (pages)         (use cases + DB)      (entities + rules)
+Zyara.Web  ──►  Zyara.Services  ──►  Zyara.Repositories  ──►  Zyara.Domain
+ (MVC UI)        (use cases, jobs)     (DbContext, repos,       (entities, enums,
+                                        migrations, seeders)     pure business rules)
 ```
 
 | Project | Responsibility |
 |---|---|
-| `Zyara.Web` | Controllers, ViewModels, Views. Handles HTTP and presentation only. |
-| `Zyara.Services` | Application operations (e.g. create a booking), EF Core `ZyaraDbContext`, background jobs. |
-| `Zyara.Domain` | Entities, enums, and business rules (e.g. commission calculation, booking state machine). No dependencies. |
+| `Zyara.Domain` | Entities, enums and pure rules (`CommissionCalculator`, `CancellationRules`, `BookingTimeRules`, `GeoDistance`). No dependency on other projects |
+| `Zyara.Repositories` | `ZyaraDbContext`, entity configurations, migrations, `IRepository<T>` / `IUnitOfWork`, seeders |
+| `Zyara.Services` | Feature services (Identity, Bookings, Payments, Wallet, …), authorization handlers, background jobs |
+| `Zyara.Web` | Controllers, Views, Areas (`Admin`, `Provider`), `Program.cs` |
 
-**The rule:** dependencies point downward only. `Domain` knows nothing about the other layers,
-and the compiler enforces it because each layer is a separate project.
+Design decisions: the server never trusts client prices; double-booking is stopped by a filtered unique index;
+status changes go through one service so every transition is validated; business rules are pure and unit-tested.
 
-**Design decisions the implementation will follow**
-
-- The server never trusts client-supplied prices. The price is read from the database and snapshotted on the booking.
-- Double-booking is prevented by a filtered unique index in the database. Application checks are only a fast path.
-- Status changes go through a single service method so every transition is validated and recorded.
-- Business rules are pure and testable without a database or a clock.
-
-> This is not a full Clean Architecture implementation: there is no separate Application layer,
-> and Services depend directly on EF Core.
-
-## Tech Stack
-
-- **.NET 10** (LTS), **ASP.NET Core MVC** with Areas
-- **ASP.NET Core Identity** (cookie authentication, roles, lockout, 2FA, Google login)
-- **Entity Framework Core 10** with **SQL Server** (LocalDB for development)
-- **xUnit** for tests, **SQLite in-memory** for service-level tests
-- **Git / GitHub** with pull-request workflow
-
-## Project Structure
+## Project structure
 
 ```
 Zyara/
 ├── src/
-│   ├── Zyara.Domain/        Entities, Enums, Rules
-│   ├── Zyara.Repositories/  ZyaraDbContext, configurations, migrations, seeders
-│   ├── Zyara.Services/      Features (Identity, Payments, ...), Jobs, Common
-│   └── Zyara.Web/           Areas/{Patient,Provider,Admin}, Views, Program.cs
-├── tests/
-│   └── Zyara.Tests/
-├── Directory.Build.props
-└── Zyara.sln
+│   ├── Zyara.Domain/          Entities, Enums, Rules
+│   ├── Zyara.Repositories/    Data (DbContext, Configurations, Repositories, Seed), Migrations
+│   ├── Zyara.Services/        Features/{Identity, Bookings, Payments, Providers, Patients, Wallet, ...}, Jobs, Common
+│   └── Zyara.Web/             Controllers, Areas/{Admin,Provider}, Views, wwwroot, Program.cs
+├── tests/Zyara.Tests/         xUnit tests
+├── docs/                      ERD, Project Documentation (PDF), API Documentation
+├── Directory.Build.props      net10.0, Nullable, ImplicitUsings
+└── Zyara.slnx
 ```
 
-## Getting Started
+## Database
 
-### Prerequisites
+SQL Server, created and migrated automatically at startup (`Migrate → seed roles → seed admin`).
+ASP.NET Core Identity tables plus **18 application tables** (including `Users`). `Users` uses **table-per-hierarchy**
+(Patient / Doctor / Nurse / Admin share one table, discriminator `Role`).
+
+![ERD](docs/ERD.png)
+
+Full diagram: [`docs/ERD.png`](docs/ERD.png) · [`docs/ERD.svg`](docs/ERD.svg)
+
+## Requirements
 
 - [.NET 10 SDK](https://dotnet.microsoft.com/download)
-- SQL Server LocalDB (installed with Visual Studio's *ASP.NET and web development* workload)
-- Visual Studio 2026 or a compatible IDE (VS Code and Rider also work)
-- [`dotnet-ef`](https://learn.microsoft.com/ef/core/cli/dotnet) tool: `dotnet tool install --global dotnet-ef`
+- **SQL Server** (LocalDB, Express or full). LocalDB is installed with the Visual Studio *ASP.NET and web development* workload
+- `dotnet-ef` tool: `dotnet tool install --global dotnet-ef`
+- An IDE: Visual Studio 2026 (recommended), VS Code, or Rider
+- Optional: a Google OAuth client (Google login) and an SMTP account (production email)
 
-### Setup
+## Getting started
+
+### 1. Clone and build
 
 ```bash
 git clone https://github.com/ali-sweilem/Zyara.git
@@ -147,89 +159,97 @@ dotnet restore
 dotnet build
 ```
 
-The default connection string is in `src/Zyara.Web/appsettings.json`:
+### 2. Check the connection string
+
+`src/Zyara.Web/appsettings.json` ships with:
 
 ```
-Server=(localdb)\MSSQLLocalDB;Database=Zyara;Trusted_Connection=True;TrustServerCertificate=True
+Server=.;Database=ZyaraDb;Trusted_Connection=True;TrustServerCertificate=True
 ```
 
-### Database and run
+For LocalDB use `Server=(localdb)\MSSQLLocalDB;...` (set it with user-secrets, see below).
 
-The project uses **ASP.NET Core Identity** (`IdentityUser<int>`, cookie-based login).
-Roles (`Patient`, `Doctor`, `Nurse`, `Admin`) and the Admin account are seeded on every startup
-(`DbInitializer`: Migrate -> RoleSeeder -> AdminSeeder), so there is no manual SQL.
-
-**1. Set the secrets (once per developer, never commit them)**
+### 3. Set the secrets (once per developer — never commit them)
 
 ```bash
 cd src/Zyara.Web
-dotnet user-secrets set "Seed:Admin:Email" "admin@zyara.local"
-dotnet user-secrets set "Seed:Admin:Password" "Admin@12345"   # min 8 chars, upper + lower + digit
-```
-
-Other secrets used by later tasks (only if you work on them):
-
-```bash
-dotnet user-secrets set "Authentication:Google:ClientId" "<id>"      # T11
+dotnet user-secrets set "Seed:Admin:Email"    "admin@zyara.local"
+dotnet user-secrets set "Seed:Admin:Password" "Admin@12345"        # min 8 chars, upper + lower + digit
+# optional
+dotnet user-secrets set "ConnectionStrings:Default" "Server=(localdb)\MSSQLLocalDB;Database=ZyaraDb;Trusted_Connection=True;TrustServerCertificate=True"
+dotnet user-secrets set "Authentication:Google:ClientId"     "<id>"
 dotnet user-secrets set "Authentication:Google:ClientSecret" "<secret>"
-dotnet user-secrets set "Email:Password" "<smtp password>"           # T7 (Production SMTP)
-dotnet user-secrets set "Payment:WebhookSecret" "<any long random text>"   # T12 (optional in Development)
+dotnet user-secrets set "Email:Password"        "<smtp password>"           # production SMTP
+dotnet user-secrets set "Payment:WebhookSecret" "<any long random text>"    # optional in development
 ```
 
-**2. Create / reset the database**
+### 4. Create the database
+
+The app migrates automatically on startup. To do it manually (or reset it):
 
 ```bash
-git pull
 dotnet ef database drop -f --project src/Zyara.Repositories --startup-project src/Zyara.Web
-dotnet ef database update  --project src/Zyara.Repositories --startup-project src/Zyara.Web
+dotnet ef database update   --project src/Zyara.Repositories --startup-project src/Zyara.Web
 ```
 
-**3. Run**
+### 5. Run
 
 ```bash
 dotnet run --project src/Zyara.Web
 ```
 
-In Development, emails (confirm / reset links) are printed in the console (`ConsoleEmailSender`).
+Open **http://localhost:5178**. Sign in as the seeded admin, or register a patient / provider.
 
-**Add a migration** (only the owner of the change, with a heads-up to the team):
+> **Development email:** confirmation and reset links are printed in the console (`ConsoleEmailSender`).
+> Email confirmation is required before sign-in, so copy the link from the console after registering.
+
+### Typical first run
+
+1. Sign in as **Admin** → *Services*: create catalog services (e.g. "Doctor home visit").
+2. Register a **Doctor/Nurse**, confirm the email, upload a credential.
+3. As Admin → *Providers*: **verify** the provider.
+4. As the provider: add a service with a price and create time slots.
+5. Register a **Patient**, add a care recipient and an address, search, and book.
+6. Pay by card with the demo card **`4242 4242 4242 4242`** (any other card is declined).
+
+### Add a migration
 
 ```bash
 dotnet ef migrations add <Name> --project src/Zyara.Repositories --startup-project src/Zyara.Web
 ```
 
-## Testing
+## Configuration
+
+| Key | Purpose | Default |
+|---|---|---|
+| `ConnectionStrings:Default` | SQL Server connection | `Server=.;Database=ZyaraDb;...` |
+| `Seed:Admin:Email` / `Seed:Admin:Password` | Admin created at startup | *(user-secrets)* |
+| `Authentication:Google:ClientId` / `ClientSecret` | Enables "Continue with Google" (hidden when empty) | empty |
+| `Email:Host` / `Port` / `User` / `From` / `Password` | SMTP (used outside Development) | port 587 |
+| `Payment:Provider` | Card gateway (`Fake` only) | `Fake` |
+| `Payment:WebhookSecret` | HMAC secret for the payment webhook | random per process if empty |
+| `AppSettings:DefaultCulture` / `SupportedCultures` | Culture settings | `en` / `en, ar` |
+
+Provider credential files are stored in `src/Zyara.Web/App_Data/PrivateUploads` (outside `wwwroot`) and can only be
+opened through `/ProviderCredentials/Download/{id}` by their owner or an admin.
+
+## Running the tests
 
 ```bash
 dotnet test
 ```
 
-Currently the test project covers the commission rule (`CommissionCalculator`), the geo distance rules (`GeoDistance`),
-booking authorization handlers, and the card payment rules (payment state machine, webhook idempotency, signatures).
-As features are added, the strategy will be:
+Covered: commission calculation, geo distance, booking authorization handlers, card payment rules (state machine,
+webhook idempotency and signatures), care recipients, provider booking privacy, patient profile sync.
+Domain-rule tests need no database or clock; service tests use SQLite in-memory (EF's InMemory provider ignores unique indexes).
 
-- **Domain rule tests** run without a database or a clock.
-- **Service tests** use an in-memory SQLite database (not EF's InMemory provider, which ignores unique indexes).
+## Documentation
 
-## Team Workflow
-
-- One short-lived branch per task: `feature/<slice>-<short-description>`.
-- Open a Pull Request into `main`; at least one teammate reviews before merging.
-- Merge `main` into your branch daily to avoid large conflicts.
-- Use **Squash and merge**.
-- Shared files (`ZyaraDbContext`, `ServiceCollectionExtensions`, `Program.cs`, migrations) are changed with a heads-up to the team.
-- Only the team lead edits `.csproj` files.
-
-## Roadmap
-
-The work is divided into six vertical slices. Mark each one when it is done.
-
-- [ ] 1. Accounts and Admin
-- [ ] 2. Provider registration and verification
-- [ ] 3. Catalog and search
-- [ ] 4. Booking core
-- [ ] 5. Visit execution
-- [ ] 6. Money, notifications, and quality
+| Document | Location |
+|---|---|
+| Entity Relationship Diagram | [`docs/ERD.png`](docs/ERD.png), [`docs/ERD.svg`](docs/ERD.svg) |
+| Project Documentation (idea, problem, goals, features) | [`docs/Project_Documentation.pdf`](docs/Project_Documentation.pdf) |
+| API / Endpoints Documentation | [`docs/API_Documentation.md`](docs/API_Documentation.md) |
 
 ## Team
 
@@ -242,8 +262,8 @@ The work is divided into six vertical slices. Mark each one when it is done.
 | Mostafa Hamdy | Full-Stack Developer |
 | Omar Hesham | Full-Stack Developer |
 
-**Program:** Digital Egypt Pioneers Initiative (DEPI) · **Track:** Full Stack .Net Web Developer · **Instructor:** Abdulrahman Elwakeel · **Round:** 5
+**Program:** Digital Egypt Pioneers Initiative (DEPI) · **Track:** Full Stack .NET Web Developer · **Instructor:** Abdulrahman Elwakeel · **Round:** 5
 
 ## License
 
-This project is developed for educational purposes as a DEPI graduation project.
+Developed for educational purposes as a DEPI graduation project.
