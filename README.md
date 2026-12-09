@@ -125,7 +125,7 @@ Zyara/
 │   ├── Zyara.Services/        Features/{Identity, Bookings, Payments, Providers, Patients, Wallet, ...}, Jobs, Common
 │   └── Zyara.Web/             Controllers, Areas/{Admin,Provider}, Views, wwwroot, Program.cs
 ├── tests/Zyara.Tests/         xUnit tests
-├── docs/                      ERD, Project Documentation (PDF), API Documentation
+├── deliverables/                      ERD, Project Documentation (PDF), API Documentation
 ├── Directory.Build.props      net10.0, Nullable, ImplicitUsings
 └── Zyara.slnx
 ```
@@ -136,9 +136,9 @@ SQL Server, created and migrated automatically at startup (`Migrate → seed rol
 ASP.NET Core Identity tables plus **18 application tables** (including `Users`). `Users` uses **table-per-hierarchy**
 (Patient / Doctor / Nurse / Admin share one table, discriminator `Role`).
 
-![ERD](docs/ERD.png)
+![ERD](deliverables/ERD.png)
 
-Full diagram: [`docs/ERD.png`](docs/ERD.png) · [`docs/ERD.svg`](docs/ERD.svg)
+Full diagram: [`deliverables/ERD.png`](deliverables/ERD.png) · [`deliverables/ERD.svg`](deliverables/ERD.svg)
 
 ## Requirements
 
@@ -247,9 +247,9 @@ Domain-rule tests need no database or clock; service tests use SQLite in-memory 
 
 | Document | Location |
 |---|---|
-| Entity Relationship Diagram | [`docs/ERD.png`](docs/ERD.png), [`docs/ERD.svg`](docs/ERD.svg) |
-| Project Documentation (idea, problem, goals, features) | [`docs/Project_Documentation.pdf`](docs/Project_Documentation.pdf) |
-| API / Endpoints Documentation | [`docs/API_Documentation.md`](docs/API_Documentation.md) |
+| Entity Relationship Diagram | [`deliverables/ERD.png`](deliverables/ERD.png), [`deliverables/ERD.svg`](deliverables/ERD.svg) |
+| Project Documentation (idea, problem, goals, features) | [`deliverables/Project_Documentation.pdf`](deliverables/Project_Documentation.pdf) |
+| API / Endpoints Documentation | [`deliverables/API_Documentation.md`](deliverables/API_Documentation.md) |
 
 ## Team
 
