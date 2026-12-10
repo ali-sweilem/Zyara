@@ -9,9 +9,6 @@ namespace Zyara.Services.Features.Providers
 {
     public class ProviderCredentialService : IProviderCredentialService
     {
-        private static readonly string[] AllowedExtensions = { ".pdf", ".jpg", ".jpeg", ".png" };
-        private const long MaxSize = 5 * 1024 * 1024; // 5 MB
-
         private readonly IRepository<Provider> _providerRepo;
         private readonly IRepository<ProviderCredential> _credentialRepo;
         private readonly IWebHostEnvironment _env;
@@ -66,16 +63,8 @@ namespace Zyara.Services.Features.Providers
             if (!providerExists)
                 return CredentialResultDto.Fail("Provider not found.");
 
-            var file = dto.File;
-            if (file == null || file.Length == 0)
-                return CredentialResultDto.Fail("Please choose a file.");
-
+            var file = dto.File!;
             var ext = Path.GetExtension(file.FileName).ToLowerInvariant();
-            if (!AllowedExtensions.Contains(ext))
-                return CredentialResultDto.Fail("Only PDF, JPG, or PNG files are allowed.");
-
-            if (file.Length > MaxSize)
-                return CredentialResultDto.Fail("File must be 5 MB or less.");
 
             Directory.CreateDirectory(UploadFolder);
             var storedName = $"{Guid.NewGuid()}{ext}";

@@ -1,0 +1,40 @@
+@model AdminPatientDetailsDto
+@{
+    ViewData["Title"] = "Patient Details";
+}
+<div class="container py-4" style="max-width:1100px">
+    <a asp-action="Index" asp-route-role="Patient" class="btn btn-outline-secondary rounded-pill mb-3"><i class="bi bi-arrow-left me-1"></i>Back to patients</a>
+    <div class="card border rounded-3 shadow-sm mb-4">
+        <div class="card-body p-4">
+            <div class="d-flex justify-content-between align-items-start">
+                <div><p class="text-primary fw-semibold small mb-1">Patient Account</p><h1 class="h3 fw-bold">@Model.FullName</h1></div>
+                <span class="badge @(Model.IsActive ? "bg-success-subtle text-success-emphasis" : "bg-secondary-subtle text-secondary-emphasis") rounded-pill px-3 py-2">@(Model.IsActive ? "Active" : "Inactive")</span>
+            </div>
+            <dl class="row mb-0">
+                <dt class="col-md-3">Account ID</dt><dd class="col-md-9">@Model.Id</dd>
+                <dt class="col-md-3">Email</dt><dd class="col-md-9">@Model.Email</dd>
+                <dt class="col-md-3">Phone</dt><dd class="col-md-9">@(string.IsNullOrWhiteSpace(Model.PhoneNumber) ? "—" : Model.PhoneNumber)</dd>
+                <dt class="col-md-3">Gender</dt><dd class="col-md-9">@Model.Gender</dd>
+                <dt class="col-md-3">Date of birth</dt><dd class="col-md-9">@(Model.DateOfBirth?.ToString("dd MMM yyyy") ?? "—")</dd>
+                <dt class="col-md-3">Joined</dt><dd class="col-md-9">@Model.CreatedAt.ToString("dd MMM yyyy HH:mm")</dd>
+            </dl>
+        </div>
+    </div>
+    <div class="row g-4">
+        <div class="col-lg-6"><div class="card border rounded-3 h-100"><div class="card-header bg-white fw-bold">Addresses (@Model.Addresses.Count)</div><div class="card-body">
+            @if (Model.Addresses.Count == 0) { <div class="text-muted">No addresses.</div> }
+            @foreach (var a in Model.Addresses) { <div class="border-bottom py-2"><strong>@a.Label</strong><div>@a.StreetAndBuilding, @a.District, @a.City</div></div> }
+        </div></div></div>
+        <div class="col-lg-6"><div class="card border rounded-3 h-100"><div class="card-header bg-white fw-bold">Care Recipients (@Model.CareRecipients.Count)</div><div class="card-body">
+            @if (Model.CareRecipients.Count == 0) { <div class="text-muted">No care recipients.</div> }
+            @foreach (var r in Model.CareRecipients) {
+                <div class="border-bottom py-2"><strong>@r.FullName</strong> <span class="badge bg-light text-dark border">@r.Relationship</span><div class="small text-muted">@r.PhoneNumber · @r.Gender · @(r.DateOfBirth?.ToString("dd MMM yyyy") ?? "—") · @r.BloodType</div>
+                @if (!string.IsNullOrWhiteSpace(r.ChronicConditions)) { <div class="small"><strong>Conditions:</strong> @r.ChronicConditions</div> }
+                @if (!string.IsNullOrWhiteSpace(r.Allergies)) { <div class="small"><strong>Allergies:</strong> @r.Allergies</div> }
+                @if (!string.IsNullOrWhiteSpace(r.CurrentMedications)) { <div class="small"><strong>Medications:</strong> @r.CurrentMedications</div> }
+                @if (!string.IsNullOrWhiteSpace(r.Notes)) { <div class="small"><strong>Notes:</strong> @r.Notes</div> }
+                </div>
+            }
+        </div></div></div>
+    </div>
+</div>

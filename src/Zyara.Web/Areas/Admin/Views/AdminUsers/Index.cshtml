@@ -37,14 +37,14 @@
                            placeholder="Search by name, email, or phone..." />
                 </div>
                 <div class="col-md-3">
-                    <select name="role" class="form-select"
-                            asp-items="new SelectList(Enum.GetValues<UserRole>(), Model.Role)">
-                        <option value="">All roles</option>
-                    </select>
+                    <input type="hidden" name="role" value="Patient" />
+                    <span class="badge bg-primary-subtle text-primary-emphasis rounded-pill px-3 py-2">
+                        <i class="bi bi-person me-1"></i>Patients only
+                    </span>
                 </div>
                 <div class="col-auto">
                     <button type="submit" class="btn btn-primary rounded-pill px-4">
-                        <i class="bi bi-funnel me-1"></i>Filter
+                        <i class="bi bi-funnel me-1"></i>Search
                     </button>
                 </div>
                 @if (Model.Role.HasValue || !string.IsNullOrWhiteSpace(Model.Search))
@@ -94,7 +94,8 @@
                             };
                             <tr>
                                 <td class="ps-4 fw-semibold text-dark">
-                                    @u.FullName
+                                    <a asp-area="Admin" asp-controller="AdminUsers" asp-action="Details" asp-route-id="@u.Id"
+                                       class="text-decoration-none text-dark">@u.FullName</a>
                                     @if (isSelf)
                                     {
                                         <span class="badge bg-primary-subtle text-primary-emphasis rounded-pill ms-1" style="font-size:.7rem;">You</span>

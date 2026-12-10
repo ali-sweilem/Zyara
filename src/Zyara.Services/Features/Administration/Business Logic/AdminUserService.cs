@@ -35,12 +35,7 @@ namespace Zyara.Services.Features.Administration
             int pageSize = 10,
             CancellationToken cancellationToken = default)
         {
-            var query = _users.Query().AsNoTracking();
-
-            if (role.HasValue)
-            {
-                query = query.Where(u => u.Role == role.Value);
-            }
+            var query = _users.Query().AsNoTracking().Where(u => u.Role == UserRole.Patient);
 
             if (!string.IsNullOrWhiteSpace(search))
             {
@@ -71,19 +66,74 @@ namespace Zyara.Services.Features.Administration
                     cancellationToken: cancellationToken);
         }
 
+        public async Task<AdminPatientDetailsDto?> GetUserDetailsAsync(int id, CancellationToken cancellationToken = default)
+        {
+            var patient = await _users.Query()
+                .AsNoTracking()
+                .OfType<Zyara.Domain.Entities.Patient>()
+                .Include(p => p.Addresses)
+                .Include(p => p.CareRecipients)
+                .FirstOrDefaultAsync(p => p.Id == id && p.Role == UserRole.Patient, cancellationToken);
+
+            if (patient is null)
+                return null;
+
+            return new AdminPatientDetailsDto
+            {
+                Id = patient.Id,
+                FullName = patient.FullName,
+                Email = patient.Email ?? string.Empty,
+                PhoneNumber = patient.PhoneNumber ?? string.Empty,
+                Gender = patient.Gender,
+                DateOfBirth = patient.DateOfBirth,
+                IsActive = patient.IsActive,
+                CreatedAt = patient.CreatedAt,
+                PhotoUrl = patient.PhotoUrl,
+                Addresses = patient.Addresses.Select(a => new AdminAddressDto
+                {
+                    Id = a.Id,
+                    Label = a.Label,
+                    City = a.City,
+                    District = a.District,
+                    StreetAndBuilding = a.StreetAndBuilding,
+                    Latitude = a.Latitude,
+                    Longitude = a.Longitude
+                }).ToList(),
+                CareRecipients = patient.CareRecipients.Select(r => new AdminCareRecipientDto
+                {
+                    Id = r.Id,
+                    FullName = r.FullName,
+                    PhoneNumber = r.PhoneNumber,
+                    DateOfBirth = r.DateOfBirth,
+                    Gender = r.Gender,
+                    Relationship = r.Relationship,
+                    BloodType = r.BloodType,
+                    ChronicConditions = r.ChronicConditions,
+                    Allergies = r.Allergies,
+                    CurrentMedications = r.CurrentMedications,
+                    Notes = r.Notes,
+                    IsArchived = r.IsArchived
+                }).ToList()
+            };
+        }
+
         public async Task<ServiceResult> ToggleUserActiveAsync(int id, int currentAdminId, CancellationToken cancellationToken = default)
         {
-            if (id == currentAdminId)
-            {
-                return ServiceResult.Fail("You cannot deactivate your own account.");
-            }
-
             var user = await _users.FirstOrDefaultAsync(u => u.Id == id, cancellationToken);
             if (user is null)
             {
                 return ServiceResult.Fail("User not found.");
             }
 
+            if (user.Role == UserRole.Admin || id == currentAdminId)
+            {
+                return ServiceResult.Fail("Admin accounts cannot be modified or deactivated.");
+            }
+
+            if (user.Role != UserRole.Patient)
+            {
+                return ServiceResult.Fail("Only patient accounts can be managed from this page.");
+            }
             user.IsActive = !user.IsActive;
             await _unitOfWork.ExecuteInTransactionAsync(
                 ct => _unitOfWork.SaveChangesAsync(ct), cancellationToken);

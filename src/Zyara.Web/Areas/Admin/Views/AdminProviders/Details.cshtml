@@ -1,0 +1,31 @@
+@model AdminProviderDetailsDto
+@{
+    ViewData["Title"] = "Provider Details";
+}
+<div class="container py-4" style="max-width:1100px">
+    <a asp-action="Index" class="btn btn-outline-secondary rounded-pill mb-3"><i class="bi bi-arrow-left me-1"></i>Back to providers</a>
+    <div class="card border rounded-3 shadow-sm mb-4"><div class="card-body p-4">
+        <p class="text-primary fw-semibold small mb-1">Provider Account</p><h1 class="h3 fw-bold">@Model.FullName</h1>
+        <dl class="row mb-0">
+            <dt class="col-md-3">Account ID</dt><dd class="col-md-9">@Model.Id</dd>
+            <dt class="col-md-3">Email</dt><dd class="col-md-9">@Model.Email</dd>
+            <dt class="col-md-3">Phone</dt><dd class="col-md-9">@(string.IsNullOrWhiteSpace(Model.PhoneNumber) ? "—" : Model.PhoneNumber)</dd>
+            <dt class="col-md-3">Gender</dt><dd class="col-md-9">@Model.Gender</dd>
+            <dt class="col-md-3">Role / Specialty</dt><dd class="col-md-9">@Model.Role · @(string.IsNullOrWhiteSpace(Model.Specialty) ? "General" : Model.Specialty)</dd>
+            <dt class="col-md-3">Experience</dt><dd class="col-md-9">@Model.ExperienceYears years</dd>
+            <dt class="col-md-3">Status</dt><dd class="col-md-9">@Model.VerificationStatus · @(Model.IsActive ? "Active" : "Inactive")</dd>
+            <dt class="col-md-3">Location</dt><dd class="col-md-9">@(string.IsNullOrWhiteSpace(Model.BaseCity) ? "—" : Model.BaseCity) @if (Model.BaseLatitude.HasValue && Model.BaseLongitude.HasValue) { <text>(@Model.BaseLatitude, @Model.BaseLongitude)</text> }</dd>
+            <dt class="col-md-3">Rating</dt><dd class="col-md-9">@Model.AverageRating.ToString("0.0") (@Model.RatingCount reviews)</dd>
+            <dt class="col-md-3">Wallet balance</dt><dd class="col-md-9">@Model.WalletBalance.ToString("C")</dd>
+            <dt class="col-md-3">Joined</dt><dd class="col-md-9">@Model.CreatedAt.ToString("dd MMM yyyy HH:mm")</dd>
+            <dt class="col-md-3">Verified at</dt><dd class="col-md-9">@(Model.VerifiedAt?.ToString("dd MMM yyyy HH:mm") ?? "—")</dd>
+            <dt class="col-md-3">Ban</dt><dd class="col-md-9">@(Model.IsBanned ? $"Until {Model.BannedUntil:dd MMM yyyy HH:mm}" : "Not banned")</dd>
+            @if (!string.IsNullOrWhiteSpace(Model.RejectionReason)) { <dt class="col-md-3">Rejection reason</dt><dd class="col-md-9 text-danger">@Model.RejectionReason</dd> }
+            @if (!string.IsNullOrWhiteSpace(Model.Bio)) { <dt class="col-md-3">Bio</dt><dd class="col-md-9">@Model.Bio</dd> }
+        </dl>
+    </div></div>
+    <div class="card border rounded-3"><div class="card-header bg-white fw-bold">Uploaded Credentials (@Model.Credentials.Count)</div><div class="card-body">
+        @if (Model.Credentials.Count == 0) { <div class="text-muted">No documents uploaded.</div> }
+        @foreach (var c in Model.Credentials) { <div class="mb-2"><a asp-area="Admin" asp-controller="AdminProviders" asp-action="DownloadCredential" asp-route-id="@c.Id" class="text-decoration-none"><i class="bi bi-file-earmark-arrow-down me-1"></i>@c.DocumentType (@c.FileExtension)</a></div> }
+    </div></div>
+</div>

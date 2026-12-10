@@ -27,12 +27,22 @@ namespace Zyara.Web.Areas.Admin.Controllers
             var currentAdminId = _currentUser.RequireUserId();
             var model = new AdminUsersIndexDto
             {
-                Users = await _users.GetUsersAsync(role, search, page, cancellationToken: cancellationToken),
-                Role = role,
+                Users = await _users.GetUsersAsync(UserRole.Patient, search, page, cancellationToken: cancellationToken),
+                Role = UserRole.Patient,
                 Search = search,
                 CurrentAdminId = currentAdminId
             };
             return View(model);
+        }
+
+        [HttpGet]
+        public async Task<IActionResult> Details(int id, CancellationToken cancellationToken = default)
+        {
+            var patient = await _users.GetUserDetailsAsync(id, cancellationToken);
+            if (patient is null)
+                return NotFound();
+
+            return View(patient);
         }
 
         [HttpPost]

@@ -64,6 +64,48 @@ namespace Zyara.Services.Features.Administration
             return list;
         }
 
+        public async Task<AdminProviderDetailsDto?> GetProviderDetailsAsync(int providerId, CancellationToken cancellationToken = default)
+        {
+            var provider = await _providerRepo.Query()
+                .AsNoTracking()
+                .Include(p => p.ProviderCredentials)
+                .FirstOrDefaultAsync(p => p.Id == providerId, cancellationToken);
+
+            if (provider is null)
+                return null;
+
+            var credentials = await _credentials.GetMyCredentialsAsync(provider.Id);
+
+            return new AdminProviderDetailsDto
+            {
+                Id = provider.Id,
+                FullName = provider.FullName,
+                Email = provider.Email ?? string.Empty,
+                PhoneNumber = provider.PhoneNumber ?? string.Empty,
+                Gender = provider.Gender,
+                Role = provider.Role,
+                IsActive = provider.IsActive,
+                CreatedAt = provider.CreatedAt,
+                PhotoUrl = provider.PhotoUrl,
+                Specialty = provider.Specialty,
+                ExperienceYears = provider.ExperienceYears,
+                Bio = provider.Bio,
+                VerificationStatus = provider.VerificationStatus,
+                RejectionReason = provider.RejectionReason,
+                VerifiedAt = provider.VerifiedAt,
+                VerifiedByAdminId = provider.VerifiedByAdminId,
+                AverageRating = provider.AverageRating,
+                RatingCount = provider.RatingCount,
+                WalletBalance = provider.WalletBalance,
+                IsBanned = provider.IsBanned(DateTime.UtcNow),
+                BannedUntil = provider.BannedUntil,
+                BaseCity = provider.BaseCity,
+                BaseLatitude = provider.BaseLatitude,
+                BaseLongitude = provider.BaseLongitude,
+                Credentials = credentials
+            };
+        }
+
         public async Task<ServiceResult> ReviewProviderAsync(
             int providerId,
             bool approve,
@@ -77,9 +119,6 @@ namespace Zyara.Services.Features.Administration
 
             if (approve && provider.VerificationStatus == VerificationStatus.Verified)
                 return ServiceResult.Fail("This provider is already verified.");
-
-            if (!approve && string.IsNullOrWhiteSpace(reason))
-                return ServiceResult.Fail("A reason is required to reject or revoke a provider.");
 
             provider.VerificationStatus = approve ? VerificationStatus.Verified : VerificationStatus.Rejected;
             provider.RejectionReason = approve ? null : reason!.Trim();
