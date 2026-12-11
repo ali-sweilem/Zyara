@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using Zyara.Domain.Enums;
 using Zyara.Services.Features.Patients.Dtos;
 using Zyara.Services.Features.Providers.Dtos;
 
@@ -9,6 +10,7 @@ public sealed class BookAppointmentDto
 {
     public int PatientId { get; set; }
     public int ProviderId { get; set; }
+    public UserRole ProviderRole { get; set; }
     public int TimeSlotId { get; set; }
     public int ProviderServiceId { get; set; }
     public string ProviderFullName { get; set; } = string.Empty;

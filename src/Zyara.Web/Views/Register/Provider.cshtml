@@ -25,8 +25,14 @@
                         <span asp-validation-for="ProviderType" class="text-danger small"></span>
                     </div>
                     <div class="col-md-6">
-                        <label asp-for="FullName" class="form-label fw-semibold"></label>
-                        <input asp-for="FullName" class="form-control" autocomplete="name" />
+                        <div class="d-flex align-items-baseline justify-content-between gap-2">
+                            <label asp-for="FullName" class="form-label fw-semibold"></label>
+                            <span class="text-muted small">(no Dr. / Nurse title)</span>
+                        </div>
+                        <div class="input-group">
+                            <span class="input-group-text" id="doctorPrefix">Dr.</span>
+                            <input asp-for="FullName" class="form-control" autocomplete="name" placeholder="e.g. Ahmed Ali" />
+                        </div>
                         <span asp-validation-for="FullName" class="text-danger small"></span>
                     </div>
                 </div>
@@ -64,7 +70,14 @@
                 <div class="row g-3 mb-3">
                     <div class="col-md-5">
                         <label asp-for="Specialty" class="form-label fw-semibold"></label>
-                        <input asp-for="Specialty" class="form-control" />
+                        <select asp-for="Specialty" class="form-select" id="Specialty">
+                            <option value="">Select your specialty</option>
+                            @foreach (var spec in SpecialtyCatalog.ForRole(Model.ProviderType ?? UserRole.Doctor))
+                            {
+                                <option value="@spec">@spec</option>
+                            }
+                        </select>
+                        <div class="form-text">Choose the closest match. Pick 'Other' only if your specialty isn't listed.</div>
                         <span asp-validation-for="Specialty" class="text-danger small"></span>
                     </div>
                     <div class="col-md-3">
@@ -77,6 +90,12 @@
                         <input asp-for="LicenseNumber" class="form-control" />
                         <span asp-validation-for="LicenseNumber" class="text-danger small"></span>
                     </div>
+                </div>
+
+                <div class="mb-3" id="otherSpecialtyGroup" style="display:none;">
+                    <label asp-for="OtherSpecialty" class="form-label fw-semibold"></label>
+                    <input asp-for="OtherSpecialty" class="form-control" maxlength="100" placeholder="Enter your specialty" />
+                    <span asp-validation-for="OtherSpecialty" class="text-danger small"></span>
                 </div>
 
                 <div class="row g-3 mb-4">
@@ -108,12 +127,47 @@
         (function () {
             var type = document.getElementById('ProviderType');
             var group = document.getElementById('licenseGroup');
+            var doctorPrefix = document.getElementById('doctorPrefix');
+            var specialtySelect = document.getElementById('Specialty');
+            var otherGroup = document.getElementById('otherSpecialtyGroup');
+            var otherInput = document.getElementById('OtherSpecialty');
+            var otherValue = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(SpecialtyCatalog.Other));
+            var doctorSpecialties = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(SpecialtyCatalog.ForRole(UserRole.Doctor)));
+            var nurseSpecialties = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(SpecialtyCatalog.ForRole(UserRole.Nurse)));
+
+            function syncOtherSpecialty() {
+                var isOther = specialtySelect.value === otherValue;
+                otherGroup.style.display = isOther ? '' : 'none';
+                otherInput.required = isOther;
+                if (!isOther) {
+                    otherInput.value = '';
+                }
+            }
+
+            function rebuildSpecialties() {
+                var list = type.value === 'Nurse' ? nurseSpecialties : doctorSpecialties;
+                var current = specialtySelect.value;
+                specialtySelect.innerHTML = '<option value="">Select your specialty</option>';
+                list.forEach(function (item) {
+                    var opt = document.createElement('option');
+                    opt.value = item;
+                    opt.textContent = item;
+                    if (item === current) opt.selected = true;
+                    specialtySelect.appendChild(opt);
+                });
+                syncOtherSpecialty();
+            }
+
             function sync() {
                 var isDoctor = type.value === 'Doctor';
                 group.style.display = isDoctor ? '' : 'none';
+                doctorPrefix.style.display = isDoctor ? '' : 'none';
                 document.getElementById('LicenseNumber').required = isDoctor;
+                rebuildSpecialties();
             }
+
             type.addEventListener('change', sync);
+            specialtySelect.addEventListener('change', syncOtherSpecialty);
             sync();
         })();
     </script>

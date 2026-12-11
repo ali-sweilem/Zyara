@@ -11,7 +11,8 @@ public sealed record RegistrationResult(
     int? UserId,
     UserRole? Role,
     bool SignedIn,
-    IReadOnlyList<RegistrationError> Errors)
+    IReadOnlyList<RegistrationError> Errors,
+    bool EmailSent = true)
 {
     public static RegistrationResult Failed(params RegistrationError[] errors) =>
         new(false, null, null, false, errors);

@@ -12,6 +12,7 @@ using Zyara.Domain.Rules;
 using Zyara.Repositories.Data.Repositories;
 using Zyara.Services.Features.Providers.Dtos;
 using Zyara.Services.Features.Providers.Interfaces;
+using Zyara.Services.Features.Shared;
 
 namespace Zyara.Services.Features.Providers
 {
@@ -90,8 +91,10 @@ namespace Zyara.Services.Features.Providers
             // 3. Specialty
             if (!string.IsNullOrWhiteSpace(criteria.Specialty))
             {
-                var specialty = criteria.Specialty.Trim();
-                intermediate = intermediate.Where(x => x.Provider.Specialty == specialty);
+                var specialtyLower = criteria.Specialty.Trim().ToLower();
+                intermediate = intermediate.Where(x =>
+                    x.Provider.Specialty != null &&
+                    x.Provider.Specialty.Trim().ToLower() == specialtyLower);
             }
 
             // 4. City
@@ -313,7 +316,7 @@ namespace Zyara.Services.Features.Providers
 
         public async Task<IReadOnlyList<string>> GetSpecialtiesAsync(UserRole providerType, CancellationToken cancellationToken = default)
         {
-            return await _providerRepo.Query()
+            var raw = await _providerRepo.Query()
                 .AsNoTracking()
                 .PubliclyVisible()
                 .Where(p => p.Role == providerType)
@@ -321,8 +324,15 @@ namespace Zyara.Services.Features.Providers
                 .Select(p => p.Specialty.Trim())
                 .Where(s => s != "")
                 .Distinct()
-                .OrderBy(s => s)
                 .ToListAsync(cancellationToken);
+
+            return raw
+                .Select(s => SpecialtyCatalog.TryGetCanonicalCatalogSpecialty(s, out var canonical) ? canonical : null)
+                .Where(s => s is not null)
+                .Select(s => s!)
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .OrderBy(s => s, StringComparer.OrdinalIgnoreCase)
+                .ToList();
         }
 
         public async Task<IReadOnlyList<string>> GetCitiesAsync(UserRole providerType, CancellationToken cancellationToken = default)

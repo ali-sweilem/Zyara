@@ -42,7 +42,8 @@ public sealed class ReviewService : IReviewService
             .Select(b => new
             {
                 BookingId = b.Id,
-                ProviderName = b.Provider!.FullName,
+                ProviderRole = b.Provider!.Role,
+                ProviderName = b.Provider.FullName,
                 ProviderPhotoUrl = b.Provider.PhotoUrl,
                 ProviderSpecialty = b.Provider.Specialty,
                 ServiceName = b.Service!.Name,
@@ -65,6 +66,7 @@ public sealed class ReviewService : IReviewService
                 page.Pending.Add(new ReviewableVisitDto
                 {
                     BookingId = r.BookingId,
+                    ProviderRole = r.ProviderRole,
                     ProviderName = r.ProviderName,
                     ProviderPhotoUrl = r.ProviderPhotoUrl,
                     ProviderSpecialty = r.ProviderSpecialty,
@@ -79,6 +81,7 @@ public sealed class ReviewService : IReviewService
                 page.Reviewed.Add(new MyReviewDto
                 {
                     BookingId = r.BookingId,
+                    ProviderRole = r.ProviderRole,
                     ProviderName = r.ProviderName,
                     ProviderPhotoUrl = r.ProviderPhotoUrl,
                     ProviderSpecialty = r.ProviderSpecialty,
@@ -107,7 +110,8 @@ public sealed class ReviewService : IReviewService
             {
                 b.Status,
                 HasReview = b.Review != null,
-                ProviderName = b.Provider!.FullName,
+                ProviderRole = b.Provider!.Role,
+                ProviderName = b.Provider.FullName,
                 ProviderPhotoUrl = b.Provider.PhotoUrl,
                 ProviderSpecialty = b.Provider.Specialty,
                 ServiceName = b.Service!.Name,
@@ -124,6 +128,7 @@ public sealed class ReviewService : IReviewService
         return ServiceResult<ReviewFormDto>.Ok(new ReviewFormDto
         {
             BookingId = bookingId,
+            ProviderRole = row.ProviderRole,
             ProviderName = row.ProviderName,
             ProviderPhotoUrl = row.ProviderPhotoUrl,
             ProviderSpecialty = row.ProviderSpecialty,

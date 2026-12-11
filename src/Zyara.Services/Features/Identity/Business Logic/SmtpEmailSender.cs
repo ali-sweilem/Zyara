@@ -45,7 +45,7 @@ public sealed class SmtpEmailSender : IAppEmailSender
 
         using var client = new SmtpClient { Timeout = 15000 };
 
-        var socket = _options.Port == 465 ? SecureSocketOptions.SslOnConnect : SecureSocketOptions.StartTls;
+        var socket = ResolveSocketOptions(_options.Port);
         await client.ConnectAsync(_options.Host, _options.Port, socket);
 
         if (!string.IsNullOrWhiteSpace(_options.User))
@@ -56,4 +56,11 @@ public sealed class SmtpEmailSender : IAppEmailSender
 
         _logger.LogInformation("Email sent (subject: {Subject}).", subject);   // no recipient body / links / tokens
     }
+
+    public static SecureSocketOptions ResolveSocketOptions(int port) => port switch
+    {
+        465 => SecureSocketOptions.SslOnConnect,
+        25 => SecureSocketOptions.None,
+        _ => SecureSocketOptions.StartTls
+    };
 }

@@ -337,6 +337,7 @@ public sealed class BookingController : Controller
         {
             PatientId = patientId,
             ProviderId = provider.Id,
+            ProviderRole = provider.Role,
             ProviderFullName = provider.FullName,
             ProviderSpecialty = provider.Specialty,
             ProviderPhotoUrl = provider.PhotoUrl,

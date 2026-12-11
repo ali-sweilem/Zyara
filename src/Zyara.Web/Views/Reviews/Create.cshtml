@@ -22,7 +22,7 @@
                 @await Html.PartialAsync("_Avatar", new AvatarDto { FullName = Model.ProviderName, PhotoUrl = Model.ProviderPhotoUrl, Id = Model.BookingId, Size = 64 })
                 <div>
                     <p class="text-primary fw-semibold small mb-1">How was your visit?</p>
-                    <h1 class="h4 mb-1">@Model.ProviderName</h1>
+                    <h1 class="h4 mb-1">@Model.ProviderName.ToDisplayName(Model.ProviderRole)</h1>
                     <div class="text-muted small">
                         @Model.ProviderSpecialty · @Model.ServiceName ·
                         @Model.Date.ToString("ddd, dd MMM yyyy") ·

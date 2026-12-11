@@ -11,7 +11,7 @@
             <dt class="col-md-3">Email</dt><dd class="col-md-9">@Model.Email</dd>
             <dt class="col-md-3">Phone</dt><dd class="col-md-9">@(string.IsNullOrWhiteSpace(Model.PhoneNumber) ? "—" : Model.PhoneNumber)</dd>
             <dt class="col-md-3">Gender</dt><dd class="col-md-9">@Model.Gender</dd>
-            <dt class="col-md-3">Role / Specialty</dt><dd class="col-md-9">@Model.Role · @(string.IsNullOrWhiteSpace(Model.Specialty) ? "General" : Model.Specialty)</dd>
+            <dt class="col-md-3">Role / Specialty</dt><dd class="col-md-9">@Model.Role · @(string.IsNullOrWhiteSpace(Model.Specialty) ? "General" : Model.Specialty)@if (Model.IsCustomSpecialty) { <span class="badge bg-warning-subtle text-warning-emphasis border border-warning-subtle rounded-pill ms-1">Custom specialty</span> }</dd>
             <dt class="col-md-3">Experience</dt><dd class="col-md-9">@Model.ExperienceYears years</dd>
             <dt class="col-md-3">Status</dt><dd class="col-md-9">@Model.VerificationStatus · @(Model.IsActive ? "Active" : "Inactive")</dd>
             <dt class="col-md-3">Location</dt><dd class="col-md-9">@(string.IsNullOrWhiteSpace(Model.BaseCity) ? "—" : Model.BaseCity) @if (Model.BaseLatitude.HasValue && Model.BaseLongitude.HasValue) { <text>(@Model.BaseLatitude, @Model.BaseLongitude)</text> }</dd>

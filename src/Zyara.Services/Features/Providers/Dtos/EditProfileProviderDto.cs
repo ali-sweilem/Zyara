@@ -10,6 +10,7 @@ namespace Zyara.Services.Features.Providers.Dtos
     public class EditProfileProviderDto
     {
         public int Id { get; set; }
+        public UserRole Role { get; set; }
         [Required(ErrorMessage = "Full Name is required")]
         [RegularExpression(@"^[a-zA-Z\s]+$",ErrorMessage ="Full Name must contain letters and spaces only")]
         [StringLength(30, ErrorMessage = "Full Name cannot exceed 30 characters")]
@@ -26,6 +27,10 @@ namespace Zyara.Services.Features.Providers.Dtos
         [StringLength(100, ErrorMessage = "Specialty cannot exceed 100 characters")]
         [Display(Name = "Specialty")]
         public String Specialty { get; set; } = string.Empty;
+
+        [StringLength(100, ErrorMessage = "Custom specialty cannot exceed 100 characters")]
+        [Display(Name = "Custom specialty")]
+        public string? OtherSpecialty { get; set; }
         [Range(0, 60, ErrorMessage = "Experience must be between 0 and 60 years.")]
         public int ExperienceYears { get; set; }
         [Required(ErrorMessage = "Base City is required")]

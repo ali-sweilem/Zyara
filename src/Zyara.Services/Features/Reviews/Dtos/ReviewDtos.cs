@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using Zyara.Domain.Enums;
 
 namespace Zyara.Services.Features.Reviews.Dtos;
 
@@ -8,6 +9,7 @@ namespace Zyara.Services.Features.Reviews.Dtos;
 public class ReviewableVisitDto
 {
     public int BookingId { get; set; }
+    public UserRole ProviderRole { get; set; }
     public string ProviderName { get; set; } = string.Empty;
     public string? ProviderPhotoUrl { get; set; }
     public string ProviderSpecialty { get; set; } = string.Empty;

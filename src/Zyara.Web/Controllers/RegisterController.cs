@@ -110,6 +110,11 @@ namespace Zyara.Web.Controllers
                     TempData["DevConfirmLink"] = devLink;   // set in Development only
                 }
 
+                if (!result.EmailSent)
+                {
+                    TempData["EmailSendFailed"] = true;
+                }
+
                 return RedirectToAction("Sent", "EmailConfirmation");
             }
 

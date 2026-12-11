@@ -1,6 +1,7 @@
 @{
     ViewData["Title"] = "Check your email";
 }
+@{ var sendFailed = TempData["EmailSendFailed"] is true; }
 
 <section class="py-5">
     <div class="card shadow-sm border-0 rounded-4 mx-auto text-center" style="max-width: 560px;">
@@ -12,12 +13,17 @@
             {
                 <div class="alert alert-info border-0 rounded-4">@info</div>
             }
-            else
+            else if (!sendFailed)
             {
                 <p class="text-muted">
                     We sent you a confirmation link. Open it to activate your account, then sign in.
                     The link expires in 30 minutes.
                 </p>
+            }
+
+            @if (sendFailed)
+            {
+                <div class="alert alert-danger border-0 rounded-4 mt-3">We couldn't send the confirmation email right now. Please use "Resend the link" in a few minutes, or contact support.</div>
             }
 
             @if (TempData["DevConfirmLink"] is string devLink)

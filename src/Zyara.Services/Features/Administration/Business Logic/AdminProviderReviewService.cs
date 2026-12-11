@@ -7,6 +7,7 @@ using Zyara.Services.Features.Administration.Dtos;
 using Zyara.Services.Features.Administration.Interfaces;
 using Zyara.Services.Features.Notifications.Interfaces;
 using Zyara.Services.Features.Providers.Interfaces;
+using Zyara.Services.Features.Shared;
 
 namespace Zyara.Services.Features.Administration
 {
@@ -59,7 +60,11 @@ namespace Zyara.Services.Features.Administration
 
             // The documents of each provider (the list is small, so one call each is fine)
             foreach (var p in list)
+            {
+                p.IsCustomSpecialty = !string.IsNullOrWhiteSpace(p.Specialty) &&
+                                      !SpecialtyCatalog.IsCatalogSpecialty(p.Specialty);
                 p.Credentials = await _credentials.GetMyCredentialsAsync(p.Id);
+            }
 
             return list;
         }
@@ -88,6 +93,8 @@ namespace Zyara.Services.Features.Administration
                 CreatedAt = provider.CreatedAt,
                 PhotoUrl = provider.PhotoUrl,
                 Specialty = provider.Specialty,
+                IsCustomSpecialty = !string.IsNullOrWhiteSpace(provider.Specialty) &&
+                                    !SpecialtyCatalog.IsCatalogSpecialty(provider.Specialty),
                 ExperienceYears = provider.ExperienceYears,
                 Bio = provider.Bio,
                 VerificationStatus = provider.VerificationStatus,

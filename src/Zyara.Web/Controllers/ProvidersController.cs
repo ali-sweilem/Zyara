@@ -88,6 +88,19 @@ public sealed class ProvidersController : Controller
     public async Task<IActionResult> EditProfile(EditProfileProviderDto model)
     {
         model.Id = _currentUser.RequireUserId();
+        model.Role = User.IsInRole(nameof(UserRole.Doctor)) ? UserRole.Doctor : UserRole.Nurse;
+
+        if (!string.IsNullOrWhiteSpace(model.Specialty) &&
+            !Zyara.Services.Features.Shared.SpecialtyCatalog.TryResolve(
+                model.Role,
+                model.Specialty,
+                model.OtherSpecialty,
+                out _,
+                out var errorField,
+                out var errorMessage))
+        {
+            ModelState.AddModelError(errorField, errorMessage);
+        }
 
         if (!ModelState.IsValid)
         {

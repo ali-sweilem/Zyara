@@ -10,6 +10,7 @@ namespace Zyara.Services.Features.Administration.Dtos
         public string Email { get; set; } = string.Empty;
         public UserRole Role { get; set; }
         public string Specialty { get; set; } = string.Empty;
+        public bool IsCustomSpecialty { get; set; }
         public int ExperienceYears { get; set; }
         public string? BaseCity { get; set; }
         public VerificationStatus VerificationStatus { get; set; }

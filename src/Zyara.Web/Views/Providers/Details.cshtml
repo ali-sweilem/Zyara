@@ -5,7 +5,7 @@
     var provider = Model.Provider;
     var reviewPage = Model.Reviews;
     var roleLabel = provider.Role == UserRole.Nurse ? "Nurse" : "Doctor";
-    ViewData["Title"] = $"{provider.FullName} — {roleLabel}";
+    ViewData["Title"] = $"{provider.FullName.ToDisplayName(provider.Role)} — {roleLabel}";
 
     var egyptToday = EgyptTime.Now(TimeProvider.System).Date;
     var slotDays = provider.UpcomingSlots
@@ -43,7 +43,7 @@
                         })
                         <div class="text-center text-sm-start flex-grow-1">
                             <div class="d-flex flex-wrap align-items-center justify-content-center justify-content-sm-between gap-2 mb-1">
-                                <h1 class="h3 fw-bold mb-0">@provider.FullName</h1>
+                                <h1 class="h3 fw-bold mb-0">@provider.FullName.ToDisplayName(provider.Role)</h1>
                                 @if (provider.IsAvailable)
                                 {
                                     <span class="small text-success fw-medium">

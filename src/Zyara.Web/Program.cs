@@ -11,6 +11,11 @@ builder.Services.AddControllersWithViews(o => o.Conventions.Add(new AreaAuthoriz
 builder.Services.AddZyaraServices(builder.Configuration, builder.Environment);
 var app = builder.Build();
 
+if (!app.Environment.IsDevelopment() && string.IsNullOrWhiteSpace(app.Configuration["Email:Host"]))
+{
+    app.Logger.LogWarning("Email:Host is not configured. Confirmation emails will NOT be sent. Set Email:* in appsettings.Production.json and Email__Password as an environment variable.");
+}
+
 // Migrate -> seed Roles -> seed Admin (credentials come from user-secrets: Seed:Admin:Email / Seed:Admin:Password)
 using (var scope = app.Services.CreateScope())
 {

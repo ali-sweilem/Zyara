@@ -48,8 +48,11 @@
             </div>
 
             <!-- Provider Name -->
-            <h5 class="card-title fw-bold text-dark mb-1 text-truncate" title="@Model.FullName">
-                @Model.FullName
+            @{
+                var displayName = Model.FullName.ToDisplayName(Model.Role);
+            }
+            <h5 class="card-title fw-bold text-dark mb-1 text-truncate" title="@displayName">
+                @displayName
             </h5>
 
             <!-- Specialty or Role line -->

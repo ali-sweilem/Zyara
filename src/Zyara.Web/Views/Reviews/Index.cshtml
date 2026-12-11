@@ -37,7 +37,7 @@
                         <div class="card-body d-flex align-items-center gap-3">
                             @await Html.PartialAsync("_Avatar", new AvatarDto { FullName = v.ProviderName, PhotoUrl = v.ProviderPhotoUrl, Id = v.BookingId, Size = 56 })
                             <div class="flex-grow-1">
-                                <div class="fw-bold">@v.ProviderName</div>
+                                <div class="fw-bold">@v.ProviderName.ToDisplayName(v.ProviderRole)</div>
                                 <div class="text-muted small">@v.ServiceName · @When(v)</div>
                             </div>
                             <a class="btn btn-primary btn-sm rounded-pill px-3" asp-action="Create" asp-route-bookingId="@v.BookingId">Rate visit</a>
@@ -65,7 +65,7 @@
                             <div class="d-flex align-items-center gap-3 mb-2">
                                 @await Html.PartialAsync("_Avatar", new AvatarDto { FullName = r.ProviderName, PhotoUrl = r.ProviderPhotoUrl, Id = r.BookingId, Size = 48 })
                                 <div>
-                                    <div class="fw-bold">@r.ProviderName</div>
+                                    <div class="fw-bold">@r.ProviderName.ToDisplayName(r.ProviderRole)</div>
                                     <div class="text-muted small">@r.ServiceName · @When(r)</div>
                                 </div>
                             </div>

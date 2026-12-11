@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using Zyara.Domain.Enums;
+using Zyara.Services.Features.Shared;
 
 namespace Zyara.Services.Features.Identity.Dtos;
 
@@ -14,6 +15,10 @@ public class RegisterProviderDto : RegisterBaseDto, IValidatableObject
     [Required(ErrorMessage = "Specialty is required.")]
     [StringLength(100)]
     public string Specialty { get; set; } = string.Empty;
+
+    [StringLength(100, ErrorMessage = "Custom specialty cannot exceed 100 characters.")]
+    [Display(Name = "Custom specialty")]
+    public string? OtherSpecialty { get; set; }
 
     [Range(0, 60, ErrorMessage = "Years of experience must be between 0 and 60.")]
     [Display(Name = "Years of experience")]
@@ -36,6 +41,20 @@ public class RegisterProviderDto : RegisterBaseDto, IValidatableObject
             yield return new ValidationResult(
                 "License number is required for doctors.",
                 new[] { nameof(LicenseNumber) });
+        }
+
+        if (ProviderType is UserRole.Doctor or UserRole.Nurse && !string.IsNullOrWhiteSpace(Specialty))
+        {
+            if (!SpecialtyCatalog.TryResolve(
+                    ProviderType.Value,
+                    Specialty,
+                    OtherSpecialty,
+                    out _,
+                    out var errorField,
+                    out var errorMessage))
+            {
+                yield return new ValidationResult(errorMessage, new[] { errorField });
+            }
         }
     }
 }

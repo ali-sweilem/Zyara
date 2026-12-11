@@ -6,7 +6,7 @@
 
   <ItemGroup>
     <!-- T1: IdentityUser<int> lives here -->
-    <PackageReference Include="Microsoft.Extensions.Identity.Stores" Version="10.0.12" />
+    <PackageReference Include="Microsoft.Extensions.Identity.Stores" Version="10.0.16" />
   </ItemGroup>
 
 </Project>

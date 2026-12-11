@@ -10,6 +10,7 @@ using Zyara.Domain.Enums;
 using Zyara.Repositories.Data.Repositories;
 using Zyara.Services.Features.Providers.Dtos;
 using Zyara.Services.Features.Providers.Interfaces;
+using Zyara.Services.Features.Shared;
 
 namespace Zyara.Services.Features.Providers;
 
@@ -162,6 +163,7 @@ public sealed class ProviderDetailsService : IProviderDetailsService
                 .Select(p => new ProviderProfileDto
                 {
                     Id = p.Id,
+                    Role = p.Role,
                     FullName = p.FullName,
                     Email = p.Email ?? string.Empty,
                     Phone = p.PhoneNumber ?? string.Empty,
@@ -184,11 +186,12 @@ public sealed class ProviderDetailsService : IProviderDetailsService
 
     public async Task<EditProfileProviderDto?> GetForEditAsync(int id)
     {
-        return await _providerRepo.Query()
+        var dto = await _providerRepo.Query()
             .Where(p => p.Id == id)
             .Select(p => new EditProfileProviderDto
             {
                 Id = p.Id,
+                Role = p.Role,
                 FullName = p.FullName,
                 Phone = p.PhoneNumber ?? string.Empty,
                 Gender = p.Gender,
@@ -203,6 +206,33 @@ public sealed class ProviderDetailsService : IProviderDetailsService
 
             }).FirstOrDefaultAsync();
 
+        if (dto is null)
+        {
+            return null;
+        }
+
+        if (!string.IsNullOrWhiteSpace(dto.Specialty))
+        {
+            var trimmed = dto.Specialty.Trim();
+            var catalogMatch = SpecialtyCatalog.ForRole(dto.Role)
+                .FirstOrDefault(s => !string.Equals(s, SpecialtyCatalog.Other, StringComparison.OrdinalIgnoreCase)
+                                  && string.Equals(s, trimmed, StringComparison.OrdinalIgnoreCase));
+
+            if (catalogMatch is not null)
+            {
+                dto.Specialty = catalogMatch;
+                dto.OtherSpecialty = null;
+            }
+            else
+            {
+                dto.OtherSpecialty = string.Equals(trimmed, SpecialtyCatalog.Other, StringComparison.OrdinalIgnoreCase)
+                    ? null
+                    : trimmed;
+                dto.Specialty = SpecialtyCatalog.Other;
+            }
+        }
+
+        return dto;
     }
 
     public async Task<bool> UpdateProfileAsync(EditProfileProviderDto model)
@@ -212,10 +242,22 @@ public sealed class ProviderDetailsService : IProviderDetailsService
         {
             return false;
         }
+
+        if (!SpecialtyCatalog.TryResolve(
+                provider.Role,
+                model.Specialty,
+                model.OtherSpecialty,
+                out var resolvedSpecialty,
+                out _,
+                out _))
+        {
+            return false;
+        }
+
         provider.FullName = model.FullName;
         provider.PhoneNumber = model.Phone;
         provider.Gender = model.Gender;
-        provider.Specialty = model.Specialty;
+        provider.Specialty = resolvedSpecialty;
         provider.ExperienceYears = model.ExperienceYears;
         provider.BaseCity = model.BaseCity;
 

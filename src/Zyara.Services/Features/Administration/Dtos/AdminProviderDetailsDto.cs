@@ -17,6 +17,7 @@ public sealed class AdminProviderDetailsDto
     public DateTime CreatedAt { get; init; }
     public string? PhotoUrl { get; init; }
     public string Specialty { get; init; } = string.Empty;
+    public bool IsCustomSpecialty { get; init; }
     public int ExperienceYears { get; init; }
     public string? Bio { get; init; }
     public VerificationStatus VerificationStatus { get; init; }

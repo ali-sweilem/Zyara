@@ -1,7 +1,7 @@
 @model Zyara.Services.Features.Bookings.Dtos.BookAppointmentDto
 
 @{
-    ViewData["Title"] = $"Confirm Booking — {Model.ProviderFullName}";
+    ViewData["Title"] = $"Confirm Booking — {Model.ProviderFullName.ToDisplayName(Model.ProviderRole)}";
 
     var selectedService = Model.ProviderServices.FirstOrDefault(s => s.Id == Model.SelectedProviderServiceId)
                           ?? Model.ProviderServices.FirstOrDefault();
@@ -87,7 +87,7 @@
                                     Size = 56
                                 })
                                 <div class="flex-grow-1 overflow-hidden">
-                                    <h3 class="h6 fw-bold mb-1 text-dark">@Model.ProviderFullName</h3>
+                                    <h3 class="h6 fw-bold mb-1 text-dark">@Model.ProviderFullName.ToDisplayName(Model.ProviderRole)</h3>
                                     <div class="text-muted small">
                                         @(string.IsNullOrWhiteSpace(Model.ProviderSpecialty) ? "Healthcare Provider" : Model.ProviderSpecialty)
                                         @if (!string.IsNullOrWhiteSpace(Model.ProviderBaseCity))

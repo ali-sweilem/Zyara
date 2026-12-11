@@ -6,6 +6,7 @@ using Zyara.Domain.Entities;
 using Zyara.Domain.Enums;
 using Zyara.Services.Features.Identity.Dtos;
 using Zyara.Services.Features.Identity.Interfaces;
+using Zyara.Services.Features.Shared;
 
 namespace Zyara.Services.Features.Identity;
 
@@ -68,8 +69,20 @@ public sealed class RegistrationService : IRegistrationService
             provider = new Nurse();
         }
 
+        if (!SpecialtyCatalog.TryResolve(
+                role,
+                dto.Specialty,
+                dto.OtherSpecialty,
+                out var resolvedSpecialty,
+                out var errorField,
+                out var errorMessage))
+        {
+            return Task.FromResult(RegistrationResult.Failed(
+                new RegistrationError(errorField, errorMessage)));
+        }
+
         ApplyCommon(provider, dto, role);
-        provider.Specialty = dto.Specialty.Trim();
+        provider.Specialty = resolvedSpecialty;
         provider.ExperienceYears = dto.ExperienceYears;
         provider.BaseCity = dto.BaseCity.Trim();
         provider.VerificationStatus = VerificationStatus.Pending;
@@ -121,6 +134,7 @@ public sealed class RegistrationService : IRegistrationService
 
         // T7: email the confirmation link. A mail failure must not undo the registration
         // (the user can use "Resend" later).
+        var emailSent = true;
         try
         {
             await _emailConfirmation.SendAsync(user);
@@ -128,6 +142,7 @@ public sealed class RegistrationService : IRegistrationService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Could not send the confirmation email after registration.");
+            emailSent = false;
         }
 
         // Once RequireConfirmedEmail = true (T7) the user must confirm first, so we don't sign them in.
@@ -138,7 +153,7 @@ public sealed class RegistrationService : IRegistrationService
             signedIn = true;
         }
 
-        return new RegistrationResult(true, user.Id, role, signedIn, Array.Empty<RegistrationError>());
+        return new RegistrationResult(true, user.Id, role, signedIn, Array.Empty<RegistrationError>(), emailSent);
     }
 
     private static IEnumerable<RegistrationError> MapErrors(IEnumerable<IdentityError> errors)

@@ -19,6 +19,7 @@
             <form asp-action="EditProfile" method="post" enctype="multipart/form-data">
                 <div asp-validation-summary="ModelOnly" class="text-danger"></div>
                 <input type="hidden" asp-for="Id" />
+                <input type="hidden" asp-for="Role" />
                 <input type="hidden" asp-for="PhotoUrl" />
 
                 <div class="mb-4">
@@ -39,7 +40,8 @@
                 </div>
                 <div class="mb-3">
                     <label asp-for="FullName" class="form-label"></label>
-                    <input asp-for="FullName" class="form-control" />
+                    <div class="form-text mt-0 mb-1">Enter your name without titles like Dr. or Nurse.</div>
+                    <input asp-for="FullName" class="form-control" placeholder="e.g. Ahmed Ali" />
                     <span asp-validation-for="FullName" class="text-danger"></span>
                 </div>
                 <div class="mb-3">
@@ -58,8 +60,20 @@
                 </div>
                 <div class="mb-3">
                     <label asp-for="Specialty" class="form-label"></label>
-                    <input asp-for="Specialty" class="form-control" />
+                    <select asp-for="Specialty" class="form-select" id="Specialty">
+                        <option value="">Select your specialty</option>
+                        @foreach (var spec in SpecialtyCatalog.ForRole(Model.Role))
+                        {
+                            <option value="@spec">@spec</option>
+                        }
+                    </select>
+                    <div class="form-text">Choose the closest match. Pick 'Other' only if your specialty isn't listed.</div>
                     <span asp-validation-for="Specialty" class="text-danger"></span>
+                </div>
+                <div class="mb-3" id="otherSpecialtyGroup" style="display:none;">
+                    <label asp-for="OtherSpecialty" class="form-label"></label>
+                    <input asp-for="OtherSpecialty" class="form-control" maxlength="100" placeholder="Enter your specialty" />
+                    <span asp-validation-for="OtherSpecialty" class="text-danger"></span>
                 </div>
                 <div class="row">
                     <div class="col-md-6 mb-3">
@@ -112,5 +126,25 @@
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
     <script src="~/js/geolocation.js" asp-append-version="true"></script>
+    <script>
+        (function () {
+            var specialtySelect = document.getElementById('Specialty');
+            var otherGroup = document.getElementById('otherSpecialtyGroup');
+            var otherInput = document.getElementById('OtherSpecialty');
+            var otherValue = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(SpecialtyCatalog.Other));
+
+            function syncOtherSpecialty() {
+                var isOther = specialtySelect.value === otherValue;
+                otherGroup.style.display = isOther ? '' : 'none';
+                otherInput.required = isOther;
+                if (!isOther) {
+                    otherInput.value = '';
+                }
+            }
+
+            specialtySelect.addEventListener('change', syncOtherSpecialty);
+            syncOtherSpecialty();
+        })();
+    </script>
 }
 
